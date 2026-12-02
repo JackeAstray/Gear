@@ -51,7 +51,10 @@ namespace Gear.EditorTools
         /// </summary>
         private static void ClearAllDeadlineData()
         {
-            // 1) 编辑器 PlayerPrefs
+            // 1) 编辑器 PlayerPrefs（v2 用中性命名；v1 是旧版遗留）
+            PlayerPrefs.DeleteKey("GearLocal_v2_W");
+            PlayerPrefs.DeleteKey("GearLocal_v2_T");
+            PlayerPrefs.DeleteKey("GearLocal_v2_H");
             PlayerPrefs.DeleteKey("Deadline_LastUtcTicks_v1");
             PlayerPrefs.DeleteKey("Deadline_LastUtcHash_v1");
             PlayerPrefs.Save();
@@ -72,14 +75,16 @@ namespace Gear.EditorTools
                     if (key != null)
                     {
                         // 重要：Unity 的 PlayerPrefs 在注册表里会把键名加上 _h<哈希> 后缀存储，
-                        // 例如 Deadline_LastUtcTicks_v1_h2694804774。
-                        // 直接 DeleteValue("Deadline_LastUtcTicks_v1") 是删不到的，
+                        // 例如 GearLocal_v2_T_h2694804774。
+                        // 直接 DeleteValue("GearLocal_v2_T") 是删不到的，
                         // 必须按前缀匹配枚举删除。
                         var names = key.GetValueNames();
                         for (int i = 0; i < names.Length; i++)
                         {
-                            if (names[i].StartsWith("Deadline_LastUtcTicks_v1", StringComparison.OrdinalIgnoreCase) ||
-                                names[i].StartsWith("Deadline_LastUtcHash_v1", StringComparison.OrdinalIgnoreCase))
+                            // Unity 会给键名追加 _h<哈希> 后缀，只能按前缀枚举删除
+                            if (names[i].StartsWith("GearLocal_v2_", StringComparison.OrdinalIgnoreCase) ||
+                                names[i].StartsWith("Deadline_LastUtcTicks", StringComparison.OrdinalIgnoreCase) ||
+                                names[i].StartsWith("Deadline_LastUtcHash", StringComparison.OrdinalIgnoreCase))
                             {
                                 key.DeleteValue(names[i], throwOnMissingValue: false);
                                 removed = true;
@@ -122,11 +127,18 @@ namespace Gear.EditorTools
         {
             try
             {
-                string marker = Path.Combine(persistentRoot, "DeadlineMgr", "installed.marker");
-                if (File.Exists(marker))
+                string[] markers =
                 {
-                    File.Delete(marker);
-                    Debug.Log($"DeadlineMgr: 已删除标记文件: {marker}");
+                    Path.Combine(persistentRoot, "GearData", "state.dat"),
+                    Path.Combine(persistentRoot, "DeadlineMgr", "installed.marker"),
+                };
+                for (int i = 0; i < markers.Length; i++)
+                {
+                    if (File.Exists(markers[i]))
+                    {
+                        File.Delete(markers[i]);
+                        Debug.Log($"DeadlineMgr: 已删除标记文件: {markers[i]}");
+                    }
                 }
             }
             catch (System.Exception ex)
