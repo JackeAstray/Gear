@@ -4,6 +4,9 @@
 
 ### Removed
 
+- **Evo UI/Tween 参考资产**：`git rm -r Unity/Gear/Assets/Evo`（2699 文件，约 68MB），并清理
+  `ProjectSettings.asset` 里的 `EVO_UI` 宏；Gear 已用自有样式/控件/动效/形状实现覆盖核心能力。
+  已知限制：P1.2 UI 源背景模糊、P4.2d 关键帧编辑未做；旧对照文档移至 `Docs/archive/`。
 - **`Gear/UI Example/*` 菜单与画廊生成工具**：删除全量重建 / 仅补充新增 / 重建形状卡 / UI 渲染诊断 / 共享材质试点菜单，
   以及 `ImageExGalleryBuilder`、`ImageExGalleryCatalog*`、`Gear*DemoBuilder`、`GearUIRenderDiagnostics`、`ImageExSharedPilot` 共 17 个编辑器脚本。
   `UI Example` 场景保留 150 张静态演示卡，不再提供生成入口。
@@ -11,6 +14,50 @@
 
 ### Added
 
+- **多轨时间线字段（P4.2c）**：GearTweenStep 新增 track（0–3），序列 Inspector 按 4 轨分行绘制
+  时间条；同一轨道的步骤可并排编辑。编译与 565 用例通过。关键帧编辑仍待 P4.2d。
+- **渐变边缘辉光（P1.3b）**：ImageEx 新增 GradientGlow 开关与 _GradientGlow uniform；BorderGlow
+  在 Local 空间下按同一套渐变取色，屏幕空间回退 BorderGlowColor；新增 1 条用例，全量 565 通过。
+- **渐变描边（P1.3a）**：ImageEx 新增 GradientOutline 开关与 _GradientOutline uniform；
+  SDF 描边（含 OUTLINED_STROKE）按 Local 渐变取色；屏幕空间回退 OutlineColor。图案渐变沿用
+  PatternColorType；新增 1 条用例，全量 564 通过；文档 Docs/UI/渐变描边.md。外发光渐变仍待 P1.3b。
+- **事件轨道（P4.2b）**：GearTweenSequence 新增 GearTweenEvent（time + UnityEvent），播放器用 InsertCallback
+  插入回调并用空 tween 保证时长覆盖事件；时间线 Inspector 画事件竖线与名称。新增 2 条用例，
+  全量 563 通过。多轨独立轨道/关键帧仍待 P4.2c。
+- **无限滚动布局（P2.5b）**：新增 GearInfiniteScrollLayout（水平/垂直首尾换位 + content 位置补偿、
+  ItemExtent 自动测量、Recentering）；新增 5 条用例，全量 561 通过；文档 Docs/UI/无限滚动.md。
+- **拖拽式迷你时间线（P4.2a）**：GearTweenSequence Inspector 的时间线条支持拖动改 delay、
+  拖右边缘改 duration，修改走 Undo；仍是单轨叠行展示，多轨/事件轨道属于 P4.2b。
+  编译与 556 用例通过。
+- **Sprite 优化器（P3.2b）**：新增 GearSpriteOptimizerWindow（菜单 Gear/UI Sprite 优化器）：
+  扫描目录/选中纹理，批量改 FilterMode/Aniso/Mipmap/MaxSize/Compression，应用前二次确认；
+  编译与 556 用例通过；文档 Docs/UI/Sprite优化器.md。
+- **图标/Sprite 浏览器（P3.2a）**：新增 GearSpriteBrowserWindow（菜单 Gear/UI 图标浏览器）：扫描 Sprite、
+  搜索/分类/预览，应用到选中的 Image/ImageEx（支持子精灵、Undo）；编译与 556 用例通过。
+  文档 Docs/UI/图标浏览器.md。
+- **虚拟光标（P2.5）**：新增 GearVirtualCursor（右摇杆/十字键移动、死区、Canvas 边界夹取、
+  EventSystem 悬停与 PointerClick/Submit 派发）；与 UIInputSystem 焦点导航二选一；新增 4 条用例，
+  全量 556 通过；文档 Docs/UI/虚拟光标.md。
+- **动效编排（P4.1）**：新增 GearTweenSequence 资产、GearTweenStep 数据与 GearTweenAnimator 播放器
+  （DOTween Sequence、循环/倍速/完整回调）；新增序列 Inspector 的只读迷你时间线；新增 6 条用例，
+  全量 552 通过；文档 Docs/UI/动效编排.md。
+- **UI 控件目录（P3.1）**：新增 `GearUICatalogWindow`（菜单 `Gear/UI 控件目录`）：扫描指定目录下的 UI Prefab，
+  按子目录分类、搜索、AssetPreview 预览、选中/打开/实例化；实例化支持 Undo 与挂到当前选中节点。
+- **框选（P2.3）**：新增 `GearMarqueeSelection`（拖拽矩形、与 Selectable 相交收集、追加/替换选择、可选框选视觉）；
+  不接管按钮点击与导航；新增 5 条用例（全量 542 通过）。
+- **导航容器（P2.4）**：新增 `GearNavigationContainer`（行优先 + 列数连成显式 Navigation、边缘环绕、
+  OnDisable 恢复原始链接）；新增 4 条用例（全量 546 通过）。
+- **环形滑杆（P2.1）**：新增 `GearRadialSlider`（角度→数值、step 量化、顺/逆时针、把手定位、ImageEx 径向填充）；
+  `ImageEx` 新增 `ClipAngleOffset` 与 `_ClipAngleOffset` shader uniform，解决径向裁剪起点与滑杆把手错位；新增 5 条用例。
+- **曲面画布（P2.2）**：新增 `GearCurvedGraphic`（BaseMeshEffect 水平圆柱顶点弯曲）与 `GearCurvedCanvas` 控制器；
+  支持半径/深度/中心偏移/最大角度，不接管布局与材质；新增 5 条用例。全量 537 通过。
+- **多操作数 ShapeOperand（P1.1）**：`ShapeOperand` 支持 Union/Subtract/Intersect/Exclude，最多 4 个操作数；
+  `RM_Operand.cginc` 新增数组 uniform 与四段布尔组合，旧单操作数 uniform 保留兼容；
+  新增 `SetOperands/SetOperand(int)/AddOperand/ClearOperands`，并补 3 条 EditMode 用例（全量 527 通过）。
+- **全局样式系统（P0）**：新增 `GearStylePreset`（颜色/字体/文字样式/精灵/渐变/形状样式/音效七类条目）、
+  `GearStyleService`（预设广播 + 旧 ImageEx 主题同步）、`GearStyleBinder`（按 ID 应用、五态取色、点击音效）、
+  预设/绑定器 Inspector、样式浏览器与“从 ImageEx 主题创建预设”迁移入口；新增 `GearStyleTests` 7 条用例；
+  文档 `Docs/UI/样式系统.md` 与 `Docs/design/EVO能力内化与移除计划.md`。
 - **展厅可用性修复**：修复浅色主题下顶栏/选项卡/详情外壳未绑定主题、覆盖层卡片
   触发按钮白底白字、详情关闭按钮缺字；Popover 触发器改为统一走 Button.onClick；
   同时修复 Tint 默认白色覆盖控件底色、圆形预览未 FitToRect、预制体 Catalog 导致
@@ -398,7 +445,7 @@
 
 ### Docs
 
-- 新增 [EVO 对照：UI 复刻差距与开发计划](Docs/design/EVO对照-UI复刻差距与开发计划.md)：
+- 新增 [EVO 对照：UI 复刻差距与开发计划](Docs/archive/EVO对照-UI复刻差距与开发计划.md)：
   用 Unity MCP 实测两个场景的组件/层级基线，逐项复核用户列出的 Procedural Shape、Progress Button、
   Color Picker、Effects、Showcase Panel、Date and Time 等模块，给出“真缺 / 已有但差距 / 反而领先”判定，
   以及 M1 展厅与观感地基、M2 缺失模块、M3 形状工艺、M4 架构的分阶段计划、验收与合规风险。

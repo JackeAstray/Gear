@@ -11,6 +11,7 @@ uniform int _ClipMode;
 uniform float _ClipAmount;
 uniform int _ClipReverse;
 uniform float _ClipSoftness;
+uniform float _ClipAngleOffset; // 径向起点偏移（圈）
 
 // 返回 0..1 的可见度：amount 之前可见，边缘按 softnessPx 平滑过渡。
 // _ClipMode == 0 或 amount >= 1 时直接返回 1（无分支外的额外成本）。
@@ -42,7 +43,7 @@ float RM_GetClipMask(float2 uvCoord, float2 sizePx, float aspect)
         float2 p = uvCoord - 0.5;
         p.x *= max(aspect, 1e-4);
         float angle = atan2(p.y, p.x) * 0.15915494 + 0.5; // 1/(2π) = 0.15915494
-        t = frac(angle - 0.25);
+        t = frac(angle - 0.25 - _ClipAngleOffset);
         // 角度占 0..1 对应整圈 2π；半径约 size.y/2 时，像素 → 角度的换算为 1/π
         soft = softPx / max(size.y, 1.0) * 0.31830989;
     }

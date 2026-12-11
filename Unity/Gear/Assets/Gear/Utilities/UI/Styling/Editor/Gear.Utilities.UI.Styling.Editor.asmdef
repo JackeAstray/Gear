@@ -1,0 +1,22 @@
+{
+    "name": "Gear.Utilities.UI.Styling.Editor",
+    "rootNamespace": "Gear.EditorTools.Styling",
+    "references": [
+        "Gear.Utilities",
+        "Gear.Common",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Gear.Editor.Shared"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

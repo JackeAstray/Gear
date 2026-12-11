@@ -233,6 +233,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             mat.SetFloat(clipAmount_Sp, clipAmount);
             mat.SetInt(clipReverse_Sp, clipReverse ? 1 : 0);
             mat.SetFloat(clipSoftness_Sp, clipSoftness);
+            mat.SetFloat(clipAngleOffset_Sp, clipAngleOffset / 360f);
 
             mat.SetInt(blurType_Sp, (int)blurType);
             mat.SetFloat(blurIntensity_Sp, blurIntensity);
@@ -312,6 +313,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             nTriangleRounded.ModifyMaterial(ref mat);
 
             gradientEffect.ModifyMaterial(ref mat);
+            mat.SetFloat(gradientOutline_Sp, gradientOutline ? 1 : 0);
 
 
             mat.SetInt(drawShape_Sp, (int)DrawShape);
@@ -406,6 +408,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             mat.SetFloat(borderGlowRadius_Sp, borderGlowRadius);
             mat.SetFloat(borderGlowIntensity_Sp, borderGlowIntensity);
             mat.SetFloat(borderGlowHover_Sp, borderGlowHover);
+            mat.SetFloat(gradientGlow_Sp, gradientGlow ? 1 : 0);
             mat.SetVector(borderGlowPosition_Sp, new Vector4(borderGlowPosition.x, borderGlowPosition.y, 0f, 0f));
 
             // -------------------- 指针聚光（SPOTLIGHT） --------------------

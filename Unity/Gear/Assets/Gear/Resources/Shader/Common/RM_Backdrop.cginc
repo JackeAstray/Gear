@@ -6,7 +6,7 @@
 //
 // 与 UIBackdropBlur 配合：组件把抓屏 + 模糊后的 RenderTexture 写到 _BackdropTex，
 // ImageEx 在片元里按屏幕 UV 采样，从而在保留 SDF 形状/圆角/描边的同时显示“玻璃”效果。
-// 这是 Evo 的 Backdrop Blur 作为 ProceduralShape 填充的等价能力。
+// 等价于把背景模糊作为 ProceduralShape 填充的通用玻璃做法。
 // ============================================================
 
 uniform int _EnableBackdropBlur;

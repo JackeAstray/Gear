@@ -14,9 +14,11 @@
 // ============================================================
 
 #include "../Base/Common.cginc"
+#include "RM_Gradient.cginc"
 
 uniform half _OutlineWidth;
 uniform half4 _OutlineColor;
+uniform half _GradientOutline;
 uniform int _EnableDashedOutline;
 uniform float _CustomTime;
 uniform half _StrokeWidth;
@@ -31,6 +33,22 @@ uniform float _DashRounded;
 uniform float _DashOffset;
 
 // 注：_DrawShape 已在 RM_SDFShapes.cginc（更早包含）中声明
+
+// 描边色：默认 _OutlineColor；开启 _GradientOutline 时用同一套 Local 渐变取色。
+half4 RM_OutlineTint(float4 shapeData)
+{
+    half4 tint = _OutlineColor;
+    if (_GradientOutline > 0.5 && _GradientSpace < 0.5)
+    {
+        half4 sample = half4(1, 1, 1, 1);
+        float2 uv = shapeData.xy / max(shapeData.zw, float2(1, 1));
+        float aspect = shapeData.z / max(shapeData.w, 1.0);
+        RM_ApplyGradientColor(sample, uv, aspect, float2(0, 0));
+        tint = sample;
+    }
+
+    return tint;
+}
 
 // ------------------------------------------------------------
 // 旧 UV 比例虚线（保留兼容）
@@ -236,6 +254,7 @@ float RM_GenerateDashedEffect(float4 shapeData, float time, float aspectRatio, i
 // 应用 SDF 描边效果
 void RM_ApplyOutlinedSdf(inout half4 color, float4 shapeData, float sdfData, float pixelScale)
 {
+    half4 outline = RM_OutlineTint(shapeData);
     // 原为 OUTLINED 关键字：即「有轮廓宽且没有笔宽」（对齐 C# strokeState 判定）。
     // OUTLINED_STROKE（两者都有）由调用方单独处理，此处必须排除，否则会多叠一层描边。
     if (_OutlineWidth > 0 && _StrokeWidth <= 0)
@@ -249,8 +268,8 @@ void RM_ApplyOutlinedSdf(inout half4 color, float4 shapeData, float sdfData, flo
             // 虚线：dashMask=1 处显示描边色（含描边 alpha），=0 处保留填充。
             // 旧实现把 alpha 写反了（虚线处用填充 alpha、空隙用描边 alpha），
             // 空心图形的虚线描边会整圈消失。
-            color.rgb = lerp(color.rgb, _OutlineColor.rgb, dashMask);
-            color.a = lerp(color.a, _OutlineColor.a, dashMask);
+            color.rgb = lerp(color.rgb, outline.rgb, dashMask);
+            color.a = lerp(color.a, outline.a, dashMask);
             color.a *= alpha;
             return;
         }
@@ -261,18 +280,18 @@ void RM_ApplyOutlinedSdf(inout half4 color, float4 shapeData, float sdfData, flo
             float dashMask = RM_GenerateDashedEffect(shapeData, _CustomTime, shapeData.z / shapeData.w, _DrawShape);
             if (_DrawShape == 1 || _DrawShape == 3)
             {
-                color.rgb = lerp(color.rgb, _OutlineColor.rgb, dashMask);
-                color.a = lerp(color.a, _OutlineColor.a, dashMask);
+                color.rgb = lerp(color.rgb, outline.rgb, dashMask);
+                color.a = lerp(color.a, outline.a, dashMask);
             }
             else
             {
-                color = half4(lerp(_OutlineColor.rgb, color.rgb, lerpFac), lerp(_OutlineColor.a, color.a, lerpFac));
+                color = half4(lerp(outline.rgb, color.rgb, lerpFac), lerp(outline.a, color.a, lerpFac));
             }
             color.a *= alpha;
             return;
         }
 
-        color = half4(lerp(_OutlineColor.rgb, color.rgb, lerpFac), lerp(_OutlineColor.a, color.a, lerpFac));
+        color = half4(lerp(outline.rgb, color.rgb, lerpFac), lerp(outline.a, color.a, lerpFac));
         color.a *= alpha;
     }
 }

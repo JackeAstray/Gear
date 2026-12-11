@@ -73,6 +73,8 @@ Shader "ReunionMovement/UI/ImageEx"
         _EnableGradient ("启用渐变效果", int) = 0
         _GradientType ("渐变的类型", int) = 0
         _GradientInterpolationType ("渐变的插值方式", int) = 0
+        _GradientOutline ("渐变应用到 SDF 描边（Local）", int) = 0
+        _GradientGlow ("渐变应用到边缘辉光（Local）", int) = 0
         _GradientRotation ("渐变旋转", float) = 0
         _GradientColor0 ("渐变颜色 0", Vector) = (0, 0, 0, 0)
         _GradientColor1 ("渐变颜色 1", Vector) = (1, 1, 1, 1)
@@ -762,10 +764,11 @@ Shader "ReunionMovement/UI/ImageEx"
 
                     if (_StrokeWidth > 0 && _OutlineWidth > 0) // 原 OUTLINED_STROKE
                     {
+                        half4 outlineTint = RM_OutlineTint(IN.shapeData);
                         float alpha = sampleSdfStrip(sdfData, _OutlineWidth + _StrokeWidth, pixelScale);
                         float lerpFac = sampleSdfStrip(sdfData + _OutlineWidth, _StrokeWidth + _FalloffDistance, pixelScale);
                         lerpFac = clamp(lerpFac, 0, 1);
-                        color = half4(lerp(_OutlineColor.rgb, color.rgb, lerpFac), lerp(_OutlineColor.a * color.a, color.a, lerpFac));
+                        color = half4(lerp(outlineTint.rgb, color.rgb, lerpFac), lerp(outlineTint.a * color.a, color.a, lerpFac));
                         color.a *= alpha;
                     }
 

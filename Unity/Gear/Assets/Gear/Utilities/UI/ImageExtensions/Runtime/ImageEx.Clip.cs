@@ -35,10 +35,14 @@ namespace Gear.Utilities.UI.ImageExtensions
         [SerializeField, Range(0f, 8f), Tooltip("边缘柔和度（像素），0.5 起")]
         private float clipSoftness = 1f;
 
+        [SerializeField, Range(-360f, 360f), Tooltip("径向裁剪的角度起点偏移（度）；0 = 从下方开始")]
+        private float clipAngleOffset;
+
         private static readonly int clipMode_Sp = Shader.PropertyToID("_ClipMode");
         private static readonly int clipAmount_Sp = Shader.PropertyToID("_ClipAmount");
         private static readonly int clipReverse_Sp = Shader.PropertyToID("_ClipReverse");
         private static readonly int clipSoftness_Sp = Shader.PropertyToID("_ClipSoftness");
+        private static readonly int clipAngleOffset_Sp = Shader.PropertyToID("_ClipAngleOffset");
 
         /// <summary>进度裁剪模式。</summary>
         public ClipMode Clip
@@ -86,6 +90,19 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = Mathf.Max(0f, value);
                 if (Mathf.Approximately(clipSoftness, value)) return;
                 clipSoftness = value;
+                SetMaterialDirty();
+            }
+        }
+
+        /// <summary>径向裁剪的角度起点偏移（度）。0 表示沿用 shader 默认的“下方起、逆时针增加”。</summary>
+        public float ClipAngleOffset
+        {
+            get => clipAngleOffset;
+            set
+            {
+                value = Mathf.Clamp(value, -360f, 360f);
+                if (Mathf.Approximately(clipAngleOffset, value)) return;
+                clipAngleOffset = value;
                 SetMaterialDirty();
             }
         }

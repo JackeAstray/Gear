@@ -1,6 +1,8 @@
 #ifndef RM_BORDER_GLOW
 #define RM_BORDER_GLOW
 
+#include "RM_Gradient.cginc"
+
 // ============================================================
 // ReunionMovement 边缘辉光模块 (RM_BorderGlow)
 //
@@ -13,6 +15,7 @@
 
 uniform int _EnableBorderGlow;
 uniform half4 _BorderGlowColor;
+uniform half _GradientGlow;
 uniform float _BorderGlowWidth;      // 发光宽度（像素）
 uniform float _BorderGlowSoftness;   // 外沿羽化（像素）
 uniform float _BorderGlowAmbient;    // 环境光比例 0..1
@@ -54,7 +57,17 @@ void RM_ApplyBorderGlow(inout half4 color, float4 shapeData, float2 uv, float sd
     float radial = lerp(1.0, follow, saturate(_BorderGlowFollow));
 
     float glow = edge * max(saturate(_BorderGlowAmbient), radial) * saturate(_BorderGlowIntensity) * saturate(_BorderGlowHover);
-    color.rgb += _BorderGlowColor.rgb * glow * _BorderGlowColor.a;
+
+    half4 tint = _BorderGlowColor;
+    if (_GradientGlow > 0.5 && _EnableGradient > 0.5 && _GradientSpace < 0.5)
+    {
+        half4 sample = half4(1, 1, 1, 1);
+        float aspect = shapeData.z / max(shapeData.w, 1.0);
+        RM_ApplyGradientColor(sample, uv, aspect, float2(0, 0));
+        tint = sample;
+    }
+
+    color.rgb += tint.rgb * glow * tint.a;
 }
 
 #endif // RM_BORDER_GLOW
