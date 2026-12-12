@@ -43,6 +43,7 @@ namespace Gear.Utilities.UI.Widgets
         [SerializeField] private UnityEvent<int> onConfirmed = new UnityEvent<int>();
 
         private GearPopover popover;
+        private float activeRowHeight;
         private readonly List<RowVisual> rows = new List<RowVisual>();
 
         public UnityEvent<int> OnSelectionChanged => onSelectionChanged;
@@ -240,24 +241,35 @@ namespace Gear.Utilities.UI.Widgets
         {
             if (options.Count == 0 || popover != null) return;
 
-            float height = Mathf.Min(maxHeight, options.Count * itemHeight + 52f);
+            const float popoverInset = 28f;
+            const float layoutPadding = 12f;
+            const float spacing = 2f;
+            const float footerHeight = 34f;
+            // rows + confirm 之间也有 spacing；content 高度由 VerticalLayoutGroup 决定。
+            float chrome = popoverInset + layoutPadding + footerHeight + options.Count * spacing;
+            float rowHeight = options.Count > 0
+                ? Mathf.Clamp((maxHeight - chrome) / options.Count, 12f, itemHeight)
+                : itemHeight;
+            float contentHeight = options.Count * rowHeight + options.Count * spacing + layoutPadding + footerHeight;
+            float height = contentHeight + popoverInset;
+            activeRowHeight = rowHeight;
+
             var anchor = (RectTransform)transform;
             float scaleY = Mathf.Max(0.0001f, Mathf.Abs(anchor.lossyScale.y));
-            float halfWidth = anchor.rect.width * 0.5f;
-            float halfHeight = anchor.rect.height * 0.5f + 6f;
+            Vector3[] corners = new Vector3[4];
+            anchor.GetWorldCorners(corners);
 
-            Vector2 offset = new Vector2(-halfWidth, -halfHeight);
+            Vector2 offset = new Vector2(corners[0].x - anchor.position.x,
+                corners[0].y - anchor.position.y - 6f * scaleY);
 
             RectTransform root = GearOverlayLayer.Root;
             if (root != null)
             {
-                Vector3[] anchorCorners = new Vector3[4];
-                anchor.GetWorldCorners(anchorCorners);
                 Vector3[] rootCorners = new Vector3[4];
                 root.GetWorldCorners(rootCorners);
                 float needed = height * scaleY + 8f;
-                if (anchorCorners[0].y - needed < rootCorners[0].y)
-                    offset.y = (halfHeight + height) * scaleY;
+                if (corners[0].y - needed < rootCorners[0].y)
+                    offset.y = (corners[1].y - anchor.position.y) + height * scaleY + 6f * scaleY;
             }
 
             popover = GearPopover.Show(anchor, new Vector2(Mathf.Max(popupWidth, anchor.rect.width), height),
@@ -332,8 +344,9 @@ namespace Gear.Utilities.UI.Widgets
                     6f, true);
 
                 LayoutElement element = row.gameObject.AddComponent<LayoutElement>();
-                element.preferredHeight = itemHeight;
-                element.minHeight = itemHeight;
+                float rowHeight = activeRowHeight > 0f ? activeRowHeight : itemHeight;
+                element.preferredHeight = rowHeight;
+                element.minHeight = rowHeight;
 
                 TextMeshProUGUI text = GearOverlayLayer.CreateText(
                     row.transform, "Label", 14f, Color.white, false, TextAlignmentOptions.Left);

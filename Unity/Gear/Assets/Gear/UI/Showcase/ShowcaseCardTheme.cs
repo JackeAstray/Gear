@@ -51,6 +51,16 @@ namespace Gear.UI.Showcase
             {
                 ImageEx image = images[i];
                 if (image == null || image.GetComponent<GearInteractiveTint>() != null) continue;
+
+                // 纯 hover 预览的底色经常是透明的，鼠标移出后只剩空气；
+                // 给控制类卡片补一层基础 Surface，让悬停前后都有可见框。
+                if (image.color.a < 0.5f && HasHoverEffect(image))
+                {
+                    image.color = surface;
+                    if (image.GetComponent<GearThemeColorTarget>() == null) Bind(image, "Surface");
+                    continue;
+                }
+
                 if (HasEffect(image) || !IsDarkNeutral(image.color)) continue;
 
                 if (image.GetComponent<GearThemeColorTarget>() != null)
@@ -70,6 +80,12 @@ namespace Gear.UI.Showcase
             GearThemeColorTarget target = graphic.GetComponent<GearThemeColorTarget>();
             if (target == null) target = graphic.gameObject.AddComponent<GearThemeColorTarget>();
             target.Configure(token, graphic);
+        }
+
+        private static bool HasHoverEffect(ImageEx image)
+        {
+            return image.GetComponent<ImageExPointerGlow>() != null ||
+                   image.GetComponent<ImageExSpotlight>() != null;
         }
 
         private static bool HasEffect(Component component)
