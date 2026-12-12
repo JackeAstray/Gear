@@ -276,6 +276,9 @@ namespace Gear.Utilities.UI.Widgets
             RefreshGrid();
         }
 
+        /// <summary>跳到今天并选中。</summary>
+        public void SelectToday() => SelectDate(DateTime.Today);
+
         /// <summary>重新渲染（Inspector 预览与外部驱动共用）。</summary>
         public void Refresh()
         {
@@ -466,7 +469,14 @@ namespace Gear.Utilities.UI.Widgets
 
                 GearCalendarDay day = days[i];
                 TMP_Text label = cell.GetComponentInChildren<TMP_Text>(true);
-                if (label != null) label.text = day.Day.ToString();
+                if (label != null)
+                {
+                    label.text = day.Day.ToString();
+                    // 前后月的补位日期必须变淡，否则和本月日期看起来完全一样。
+                    label.color = day.InMonth || day.IsToday || day.IsSelected
+                        ? Color.white
+                        : new Color(1f, 1f, 1f, 0.35f);
+                }
 
                 cell.interactable = day.InMonth;
                 Graphic graphic = cell.targetGraphic;
