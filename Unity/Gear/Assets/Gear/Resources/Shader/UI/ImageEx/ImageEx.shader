@@ -764,7 +764,7 @@ Shader "ReunionMovement/UI/ImageEx"
 
                     if (_StrokeWidth > 0 && _OutlineWidth > 0) // 原 OUTLINED_STROKE
                     {
-                        half4 outlineTint = RM_OutlineTint(IN.shapeData);
+                        half4 outlineTint = RM_OutlineTint(IN.shapeData, color);
                         float alpha = sampleSdfStrip(sdfData, _OutlineWidth + _StrokeWidth, pixelScale);
                         float lerpFac = sampleSdfStrip(sdfData + _OutlineWidth, _StrokeWidth + _FalloffDistance, pixelScale);
                         lerpFac = clamp(lerpFac, 0, 1);

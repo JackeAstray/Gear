@@ -60,12 +60,7 @@ void RM_ApplyBorderGlow(inout half4 color, float4 shapeData, float2 uv, float sd
 
     half4 tint = _BorderGlowColor;
     if (_GradientGlow > 0.5 && _EnableGradient > 0.5 && _GradientSpace < 0.5)
-    {
-        half4 sample = half4(1, 1, 1, 1);
-        float aspect = shapeData.z / max(shapeData.w, 1.0);
-        RM_ApplyGradientColor(sample, uv, aspect, float2(0, 0));
-        tint = sample;
-    }
+        tint = half4(color.rgb, _BorderGlowColor.a);
 
     color.rgb += tint.rgb * glow * tint.a;
 }

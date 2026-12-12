@@ -12,6 +12,12 @@
   `UI Example` 场景保留 150 张静态演示卡，不再提供生成入口。
 - **过时设计文档**：删除 9 篇以 Evo 对照/路线图/验收/渲染诊断为主的阶段性文档；保留 `重构方案`、`便捷性与可移植性评估`、`开发交接-剩余工作`。
 
+### Fixed
+
+- **ImageEx shader 编译器 IPC 崩溃**：修复多操作数 shader 的 4 段显式函数调用与描边/辉光里重复的
+  `RM_ApplyGradientColor` 调用导致 ShaderCompiler 进程崩溃（0x80000004）。改为 4 槽 unrolled 循环，
+  并复用填充已采样的渐变颜色给描边/辉光；Default 与 Android 变体均编译通过，EditMode 565 通过。
+
 ### Added
 
 - **多轨时间线字段（P4.2c）**：GearTweenStep 新增 track（0–3），序列 Inspector 按 4 轨分行绘制

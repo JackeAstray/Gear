@@ -34,20 +34,13 @@ uniform float _DashOffset;
 
 // 注：_DrawShape 已在 RM_SDFShapes.cginc（更早包含）中声明
 
-// 描边色：默认 _OutlineColor；开启 _GradientOutline 时用同一套 Local 渐变取色。
-half4 RM_OutlineTint(float4 shapeData)
+// 描边色：默认 _OutlineColor；开启渐变时复用已采样的填充渐变，避免重复调用 RM_ApplyGradientColor。
+half4 RM_OutlineTint(float4 shapeData, half4 currentColor)
 {
-    half4 tint = _OutlineColor;
-    if (_GradientOutline > 0.5 && _GradientSpace < 0.5)
-    {
-        half4 sample = half4(1, 1, 1, 1);
-        float2 uv = shapeData.xy / max(shapeData.zw, float2(1, 1));
-        float aspect = shapeData.z / max(shapeData.w, 1.0);
-        RM_ApplyGradientColor(sample, uv, aspect, float2(0, 0));
-        tint = sample;
-    }
+    if (_GradientOutline > 0.5 && _EnableGradient > 0.5 && _GradientSpace < 0.5)
+        return half4(currentColor.rgb, _OutlineColor.a);
 
-    return tint;
+    return _OutlineColor;
 }
 
 // ------------------------------------------------------------
@@ -254,7 +247,7 @@ float RM_GenerateDashedEffect(float4 shapeData, float time, float aspectRatio, i
 // 应用 SDF 描边效果
 void RM_ApplyOutlinedSdf(inout half4 color, float4 shapeData, float sdfData, float pixelScale)
 {
-    half4 outline = RM_OutlineTint(shapeData);
+    half4 outline = RM_OutlineTint(shapeData, color);
     // 原为 OUTLINED 关键字：即「有轮廓宽且没有笔宽」（对齐 C# strokeState 判定）。
     // OUTLINED_STROKE（两者都有）由调用方单独处理，此处必须排除，否则会多叠一层描边。
     if (_OutlineWidth > 0 && _StrokeWidth <= 0)
