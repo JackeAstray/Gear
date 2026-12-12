@@ -28,6 +28,11 @@ namespace Gear.Framework.Runtime.Languages
         public IReadOnlyList<LocalizationEntry> Entries => entries;
         public TMP_FontAsset Font => font;
 
+        public void SetFont(TMP_FontAsset fontAsset)
+        {
+            font = fontAsset;
+        }
+
         public void SetEntries(string localeCode, IEnumerable<LocalizationEntry> items)
         {
             locale = LocalizationDatabase.NormalizeLocale(localeCode);

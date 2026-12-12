@@ -21,7 +21,9 @@
   `Resources/Localization/Assets/{locale}/{key}`；新增编辑器
   `Gear/Localization/Validate Keys` 校验菜单；新增命名占位符、复数类别、数字/日期
   CultureInfo 格式化，以及按 locale 的 TMP 字体 fallback；`UIText` 对 ar/he/fa/ur 自动开启
-  TMP RTL；`Validate Keys` 扩展扫描场景与 `UISprite` 资源 Key；补充数据层测试。
+  TMP RTL；`Validate Keys` 扩展扫描场景与 `UISprite` 资源 Key；新增
+  `LocalizedAudio`（按 locale 加载音频），并在 Excel 生成 LanguagesContainer 后自动重建
+  `LocalizationTable`；补充数据层测试。
 - **TreeView 重设计**：删除旧 `TreeView` / `TreeViewData` / `TreeViewNode`、旧 prefab 与
   `TreeView Example` 场景；新增数据驱动的 `GearTreeView` / `GearTreeNode` / `GearTreeRow`，
   展开/选中状态与业务数据分离，行模板改为可编辑的 `GearTreeRow.prefab` 并池化复用，

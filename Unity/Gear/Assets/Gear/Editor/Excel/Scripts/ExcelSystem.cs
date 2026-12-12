@@ -452,9 +452,7 @@ namespace Gear
                 ExcelToScriptableObject(path);
             }
 
-            // 所有 SO 写盘后统一刷新一次资源，避免每个文件触发一次 Refresh
-            AssetDatabase.Refresh();
-
+            AssetDatabase.Refresh(); Gear.EditorTools.Localization.LocalizationTableBuilder.RebuildFromLegacyContainer();
             Log.Debug("表格转为ScriptableObject完成！");
         }
 
