@@ -43,6 +43,8 @@
 
 ### Fixed
 
+- **ShadertoyFluid 材质**：修正材质误用 URP Lit（默认白色）的问题，改为
+  `ReunionMovement/ShadertoyFluid` 并恢复 Base Color / Glow / UV Scale 等默认参数。
 - **SoundSystem 优化**：初始化时优先使用 Inspector 配置的 `startupPools`，只在一项有效配置都没有时创建默认池；
   `Clear` 不再清空用户的池配置；新增 `SoundItem` 平行缓存，减少播放/调音量热路径的 `GetComponent`；
   `PlayMusic/PlaySfx` 增加初始化保护，`Clear` 使在途音乐切换失效；限制音效限流字典规模。
