@@ -155,7 +155,8 @@ namespace Gear.Utilities.UI.Widgets
             float height = contentHeight + popoverInset;
             activeRowHeight = rowHeight;
 
-            var anchor = (RectTransform)transform;
+            Button trigger = Trigger;
+            var anchor = trigger != null ? (RectTransform)trigger.transform : (RectTransform)transform;
             float scaleY = Mathf.Max(0.0001f, Mathf.Abs(anchor.lossyScale.y));
             Vector3[] corners = new Vector3[4];
             anchor.GetWorldCorners(corners);
