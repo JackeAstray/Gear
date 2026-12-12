@@ -5,7 +5,7 @@
 | 子目录 | 内容 |
 |---|---|
 | `Util/` | `StringUtil`、`FileOperationUtil`、`AlgorithmUtil`、`SaveSystem` 等 |
-| `UI/` | `ImageEx`、`LoopScrollRect`、`TreeView`、`Ripple`、`ButtonExtensions` |
+| `UI/` | `ImageEx`、`LoopScrollRect`、`GearTreeView`、`Ripple`、`ButtonExtensions` |
 
 **不放**：需要被 `GameEngine` 驱动的系统（去 `Framework/Modules/`）、引擎与 UI 核心（去 `Framework/Runtime/`）。
 

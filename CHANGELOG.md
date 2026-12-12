@@ -14,6 +14,9 @@
 
 ### Changed
 
+- **TreeView 重设计**：删除旧 `TreeView` / `TreeViewData` / `TreeViewNode`、旧 prefab 与
+  `TreeView Example` 场景；新增数据驱动的 `GearTreeView` / `GearTreeNode` / `GearTreeRow`，
+  展开/选中状态与业务数据分离，行对象池化并自动生成 ScrollRect，新增示例场景和 EditMode 测试。
 - **UI Showcase Example 场景预制体化**：场景不再由 `ShowcaseLauncher` 运行时开窗，改为直接内置
   `ShowcaseUIPlane.prefab` 实例；`ShowcaseUIPlane.Start` 在场景根实例上补 EventSystem 并调用
   `ActivateInScene()`。删除 `ShowcaseLauncher`、旧编辑期预览组件和自定义场景驱动脚本，

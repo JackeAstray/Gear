@@ -1,0 +1,202 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Gear.Utilities.UI.ImageExtensions;
+using Gear.Utilities.UI.ImageExtensions.Overlays;
+
+namespace Gear.Utilities.UI.TreeView
+{
+    /// <summary>
+    /// 单行树节点视图：由 GearTreeView 池化复用，不再依赖固定 prefab 层级。
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class GearTreeRow : MonoBehaviour,
+        IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, ISubmitHandler
+    {
+        private GearTreeView owner;
+        private GearTreeNode node;
+        private ImageEx background;
+        private TextMeshProUGUI label;
+        private TextMeshProUGUI chevron;
+        private Button expandButton;
+        private RectTransform indent;
+        private LayoutElement indentLayout;
+        private ImageEx icon;
+        private float indentStep;
+        private bool selected;
+        private bool hovered;
+
+        internal GearTreeNode Node => node;
+
+        internal static GearTreeRow Create(GearTreeView owner, Transform parent, float rowHeight, float indentStep)
+        {
+            GameObject go = new GameObject("TreeRow",
+                typeof(RectTransform), typeof(CanvasRenderer), typeof(ImageEx), typeof(LayoutElement));
+            go.layer = LayerMask.NameToLayer("UI");
+            go.transform.SetParent(parent, false);
+
+            GearTreeRow row = go.AddComponent<GearTreeRow>();
+            row.owner = owner;
+            row.indentStep = indentStep;
+            row.BuildVisuals(rowHeight);
+            return row;
+        }
+
+        private void BuildVisuals(float rowHeight)
+        {
+            background = GetComponent<ImageEx>();
+            background.DrawShape = DrawShape.Rectangle;
+            background.Rectangle = new RectangleImg
+            {
+                CornerRadius = new Vector4(6f, 6f, 6f, 6f),
+            };
+            background.raycastTarget = true;
+            background.color = Color.clear;
+
+            LayoutElement layout = GetComponent<LayoutElement>();
+            layout.minHeight = rowHeight;
+            layout.preferredHeight = rowHeight;
+
+            HorizontalLayoutGroup horizontal = gameObject.AddComponent<HorizontalLayoutGroup>();
+            horizontal.padding = new RectOffset(4, 8, 0, 0);
+            horizontal.spacing = 2f;
+            horizontal.childAlignment = TextAnchor.MiddleLeft;
+            horizontal.childControlWidth = true;
+            horizontal.childControlHeight = true;
+            horizontal.childForceExpandWidth = false;
+            horizontal.childForceExpandHeight = false;
+
+            indent = new GameObject("Indent", typeof(RectTransform), typeof(LayoutElement))
+                .GetComponent<RectTransform>();
+            indent.SetParent(transform, false);
+            indentLayout = indent.GetComponent<LayoutElement>();
+            indentLayout.minWidth = 0f;
+
+            expandButton = CreateExpandButton();
+            icon = CreateIcon();
+            label = GearOverlayLayer.CreateText(transform, "Label", 14f,
+                GearOverlayTheme.Get("Text", GearOverlayTheme.TextPrimary), false, TextAlignmentOptions.Left);
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            LayoutElement labelLayout = label.gameObject.AddComponent<LayoutElement>();
+            labelLayout.flexibleWidth = 1f;
+            labelLayout.minWidth = 20f;
+        }
+
+        private Button CreateExpandButton()
+        {
+            ImageEx image = GearOverlayLayer.CreateRoundedPanel(transform, "Expand",
+                Color.clear, 4f, true);
+            LayoutElement layout = image.gameObject.AddComponent<LayoutElement>();
+            layout.minWidth = 18f;
+            layout.preferredWidth = 18f;
+            layout.minHeight = 18f;
+            layout.preferredHeight = 18f;
+
+            Button button = image.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = image;
+            button.onClick.AddListener(OnExpandClicked);
+
+            chevron = GearOverlayLayer.CreateText(image.transform, "Arrow", 14f,
+                GearOverlayTheme.Get("TextSecondary", GearOverlayTheme.TextSecondary), false, TextAlignmentOptions.Center);
+            GearOverlayLayer.Stretch(chevron.rectTransform);
+            chevron.text = "\u25B8";
+            return button;
+        }
+
+        private ImageEx CreateIcon()
+        {
+            ImageEx image = GearOverlayLayer.CreateRoundedPanel(transform, "Icon", Color.white, 4f, false);
+            LayoutElement layout = image.gameObject.AddComponent<LayoutElement>();
+            layout.minWidth = 16f;
+            layout.preferredWidth = 16f;
+            layout.minHeight = 16f;
+            layout.preferredHeight = 16f;
+            image.gameObject.SetActive(false);
+            return image;
+        }
+
+        internal void Bind(GearTreeNode value, int depth, bool isExpanded, bool isSelected)
+        {
+            node = value;
+            selected = isSelected;
+            hovered = false;
+            if (node == null) return;
+
+            indentLayout.preferredWidth = Mathf.Max(0, depth) * indentStep;
+            label.text = node.Label;
+            chevron.text = isExpanded ? "\u25BE" : "\u25B8";
+            expandButton.gameObject.SetActive(node.HasChildren);
+
+            if (icon != null)
+            {
+                icon.sprite = node.Icon;
+                icon.gameObject.SetActive(node.Icon != null);
+            }
+
+            ApplyColors();
+        }
+
+        internal void SetSelected(bool value)
+        {
+            if (selected == value) return;
+            selected = value;
+            ApplyColors();
+        }
+
+        internal void RefreshTheme()
+        {
+            ApplyColors();
+        }
+
+        private void ApplyColors()
+        {
+            Color accent = GearOverlayTheme.Get("Accent", GearOverlayTheme.Accent);
+            Color surface = GearOverlayTheme.Get("SurfaceRaised", GearOverlayTheme.SurfaceRaised);
+            Color text = GearOverlayTheme.Get("Text", GearOverlayTheme.TextPrimary);
+
+            if (background != null)
+            {
+                background.color = selected
+                    ? new Color(accent.r, accent.g, accent.b, 0.32f)
+                    : hovered
+                        ? new Color(surface.r, surface.g, surface.b, 0.9f)
+                        : Color.clear;
+            }
+
+            if (label != null)
+                label.color = selected ? Color.white : text;
+            if (chevron != null)
+                chevron.color = selected ? Color.white : GearOverlayTheme.Get("TextSecondary", GearOverlayTheme.TextSecondary);
+        }
+
+        private void OnExpandClicked()
+        {
+            if (owner != null && node != null) owner.Toggle(node.Id);
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData != null && eventData.button != PointerEventData.InputButton.Left) return;
+            if (owner != null && node != null) owner.Select(node.Id, true);
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            hovered = true;
+            ApplyColors();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            hovered = false;
+            ApplyColors();
+        }
+
+        public void OnSubmit(BaseEventData eventData)
+        {
+            if (owner != null && node != null) owner.Select(node.Id, true);
+        }
+    }
+}
