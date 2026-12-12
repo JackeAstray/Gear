@@ -132,6 +132,60 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void MultipleSelection_AddsAndTogglesNodes()
+        {
+            var a = new GearTreeNode("a", "A");
+            var b = new GearTreeNode("b", "B");
+            tree.SelectionMode = GearTreeSelectionMode.Multiple;
+            tree.SetRoots(new[] { a, b });
+
+            tree.Select("a");
+            tree.Select("b", false, true);
+            Assert.AreEqual(2, tree.SelectedNodes.Count);
+            Assert.IsTrue(tree.IsSelected("a"));
+            Assert.IsTrue(tree.IsSelected("b"));
+
+            tree.ToggleSelection("a");
+            Assert.AreEqual(1, tree.SelectedNodes.Count);
+            Assert.IsFalse(tree.IsSelected("a"));
+            Assert.AreSame(b, tree.SelectedNode);
+        }
+
+        [Test]
+        public void Filter_ShowsMatchesAndAncestors()
+        {
+            var rootNode = new GearTreeNode("root", "Root");
+            var target = new GearTreeNode("target", "Target Item");
+            var other = new GearTreeNode("other", "Other");
+            rootNode.Add(target, other);
+            tree.SetRoots(new[] { rootNode });
+
+            Assert.AreEqual(1, tree.VisibleCount);
+            tree.SetFilter("target");
+            Assert.AreEqual(2, tree.VisibleCount);
+            Assert.AreEqual("target", tree.Filter);
+
+            tree.ClearFilter();
+            Assert.AreEqual(1, tree.VisibleCount);
+        }
+
+        [Test]
+        public void ExpandAllAndCollapseAll()
+        {
+            var a = new GearTreeNode("a", "A");
+            var b = new GearTreeNode("b", "B");
+            var c = new GearTreeNode("c", "C");
+            a.Add(b);
+            b.Add(c);
+            tree.SetRoots(new[] { a });
+
+            tree.ExpandAll();
+            Assert.AreEqual(3, tree.VisibleCount);
+            tree.CollapseAll();
+            Assert.AreEqual(1, tree.VisibleCount);
+        }
+
+        [Test]
         public void FindNode_ReturnsCollapsedNodes()
         {
             var a = new GearTreeNode("a", "A");

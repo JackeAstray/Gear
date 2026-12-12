@@ -220,8 +220,23 @@ namespace Gear.Utilities.UI.TreeView
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (owner == null || node == null) return;
+            if (eventData != null && eventData.button == PointerEventData.InputButton.Right)
+            {
+                owner.RaiseContextClicked(node, eventData.position);
+                return;
+            }
             if (eventData != null && eventData.button != PointerEventData.InputButton.Left) return;
-            if (owner != null && node != null) owner.Select(node.Id, true);
+            if (eventData != null && eventData.clickCount >= 2)
+            {
+                owner.RaiseDoubleClicked(node);
+                return;
+            }
+
+            if (owner.SelectionMode == GearTreeSelectionMode.Multiple)
+                owner.ToggleSelection(node.Id);
+            else
+                owner.Select(node.Id, true);
         }
 
         public void OnPointerEnter(PointerEventData eventData)

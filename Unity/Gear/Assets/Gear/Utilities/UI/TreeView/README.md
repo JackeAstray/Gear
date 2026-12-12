@@ -18,10 +18,14 @@ tree.Select("child", true);
 ## API
 
 - `SetRoots(IEnumerable<GearTreeNode>)`：替换整棵树。ID 必须唯一，重复/环会抛 `ArgumentException`。
-- `Expand` / `Collapse` / `Toggle` / `ExpandTo`：控制展开状态。
-- `Select(id, activate = false)`：选中；`activate=true` 额外触发 `NodeActivated`。
-- `FindNode(id)`、`VisibleCount`、`ScrollTo(id)`、`Refresh()`。
-- 事件：`SelectionChanged`、`NodeActivated`、`ExpandedChanged`。
+- `Expand` / `Collapse` / `Toggle` / `ExpandTo` / `ExpandAll()` / `CollapseAll()`。
+- `Select(id, activate = false, additive = false)`：选中；`activate=true` 触发 `NodeActivated`。
+- `ToggleSelection(id)`、`ClearSelection()`、`IsSelected(id)`、`SelectedNodes`。
+- `SelectionMode = Single / Multiple`：单选或多选。
+- `SetFilter(query)` / `ClearFilter()`：搜索，自动显示匹配节点、祖先和后代。
+- `FindNode(id)`、`VisibleCount`、`ScrollTo(id)`、`Refresh()`、`RefreshTheme()`。
+- 事件：`SelectionChanged`、`SelectionChangedAll`、`NodeActivated`、`NodeContextClicked`、
+  `NodeDoubleClicked`、`ExpandedChanged`、`FilterChanged`。
 
 ## 设计
 
@@ -32,7 +36,9 @@ tree.Select("child", true);
 - 使用 `ImageEx`、`ImageExThemeAsset` 配色。
 - 展开箭头如果换成 `ImageEx`/Sprite，`GearTreeRow` 会旋转 `Expand/Arrow`：
   默认折叠 `0°`、展开 `-90°`，可在 Row Prefab 上改 `collapsedAngle` / `expandedAngle`。
-- 没有配置 ScrollRect 时自动生成 Viewport/Content；也可以手动指定 `scrollRect`、`viewport`、`content`。
+- `GearTreeView.prefab` 内已经放好可编辑的 `Scroll / Viewport / Content`，运行时不再生成这些结构；
+  只有在手动给空 GameObject 挂组件且没有指定引用时，才使用自动生成兜底。
+- 行对象仍然按可见数据运行时实例化，但实例化的是 `GearTreeRow.prefab`，可以直接编辑模板。
 
 ## 生命周期
 
