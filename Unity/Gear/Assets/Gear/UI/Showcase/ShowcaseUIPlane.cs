@@ -81,6 +81,16 @@ namespace Gear.UI.Showcase
                 RefreshGrid();
         }
 
+        private bool sceneActivated;
+
+        /// <summary>场景里直接放预制体实例时调用：只做布局绑定与目录加载，不创建 UIFocusScope/不开窗。</summary>
+        public void ActivateInScene()
+        {
+            if (IsInitialized || sceneActivated) return;
+            sceneActivated = true;
+            OnInit();
+        }
+
         public override void OnClose()
         {
             base.OnClose();

@@ -241,7 +241,7 @@ namespace Gear.UI.Showcase.Editor
             Debug.Log("[ShowcaseBuilder] 窗口 prefab 已改为直接维护，生成器不会覆盖: " + WindowRoot);
         }
 
-        [MenuItem("Gear/UI 展厅/3. 生成示例场景", false, 112)]
+        [MenuItem("Gear/UI 展厅/3. 烘焙示例场景（预制体实例）", false, 112)]
         public static void BuildExampleScene()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -263,12 +263,35 @@ namespace Gear.UI.Showcase.Editor
             EnsureFolder(Path.GetDirectoryName(ExampleScenePath).Replace('\\', '/'));
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            GameObject launcher = new GameObject("ShowcaseLauncher", typeof(ShowcaseLauncher));
-            SceneManager.MoveGameObjectToScene(launcher, scene);
+
+            GameObject root = new GameObject("ShowcaseSceneRoot", typeof(ShowcaseSceneRoot));
+            SceneManager.MoveGameObjectToScene(root, scene);
+
+            string prefabPath = WindowRoot + "/ShowcaseUIPlane.prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError("[ShowcaseBuilder] 缺少展厅窗口预制体: " + prefabPath);
+                EditorSceneManager.CloseScene(scene, true);
+                return;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            RectTransform rect = instance.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.localScale = Vector3.one;
+            }
+
             EditorSceneManager.SaveScene(scene, ExampleScenePath);
             EditorSceneManager.CloseScene(scene, true);
             AssetDatabase.Refresh();
-            Debug.Log("[ShowcaseBuilder] 示例场景: " + ExampleScenePath);
+            Debug.Log("[ShowcaseBuilder] 示例场景（预制体实例）: " + ExampleScenePath);
         }
 
         private static GridLayoutGroup FindGalleryGrid()

@@ -12,6 +12,13 @@
   `UI Example` 场景保留 150 张静态演示卡，不再提供生成入口。
 - **过时设计文档**：删除 9 篇以 Evo 对照/路线图/验收/渲染诊断为主的阶段性文档；保留 `重构方案`、`便捷性与可移植性评估`、`开发交接-剩余工作`。
 
+### Changed
+
+- **UI Showcase Example 场景预制体化**：场景不再由 `ShowcaseLauncher` 运行时开窗，改为直接内置
+  `ShowcaseUIPlane.prefab` 实例；`ShowcaseSceneRoot` 在 Start 补 EventSystem 并调用
+  `ShowcaseUIPlane.ActivateInScene()`。删除 `ShowcaseLauncher` 与旧编辑期预览组件，
+  打开场景即可编辑，按下 Play 使用同一实例。场景加载与预制体实例绑定已在隔离工程验证。
+
 ### Fixed
 
 - **ImageEx shader 编译器 IPC 崩溃**：修复多操作数 shader 的 4 段显式函数调用与描边/辉光里重复的

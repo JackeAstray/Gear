@@ -28,7 +28,7 @@ Resources/Prefabs/UIs/PartyLobbySampleUIPlane.prefab
 Resources/Prefabs/UIs/InventorySampleUIPlane.prefab
         │
         ▼
-Scenes/Example/UI Showcase Example.unity         ← ShowcaseLauncher 打开展厅
+Scenes/Example/UI Showcase Example.unity         ← ShowcaseUIPlane 预制体实例
 ```
 
 ## 生成
@@ -39,7 +39,7 @@ Scenes/Example/UI Showcase Example.unity         ← ShowcaseLauncher 打开展�
 
 1. `Gear/UI 展厅/1. 重建卡预制体与目录` —— 从 `UI Example` 导出 150 张卡 + 生成 Catalog；
 2. `Gear/UI 展厅/2. 定位主窗口 prefab（直接维护）` —— 选中 `ShowcaseUIPlane.prefab`，不再生成；
-3. `Gear/UI 展厅/3. 生成示例场景` —— 生成 `UI Showcase Example`。
+3. `Gear/UI 展厅/3. 烘焙示例场景（预制体实例）` —— 把 `ShowcaseUIPlane` 实例烘进 `UI Showcase Example`。
 
 只改分类/跳过空页时，可调用 `ShowcaseBuilder.RebuildCatalogOnly()` 复用已有卡片预制体。
 
@@ -59,13 +59,12 @@ Resources/UI/Showcase/InventoryItemCell.prefab
 
 ## 运行
 
-打开 `Assets/Gear/Scenes/Example/UI Showcase Example.unity` 按 Play。
-场景名包含 `Example`，Bootstrap 只初始化引擎、不跳转场景；`ShowcaseLauncher` 等 UISystem 就绪后打开窗口。
+打开 `Assets/Gear/Scenes/Example/UI Showcase Example.unity` 即可在 Edit 模式直接编辑
+`ShowcaseUIPlane` 预制体实例；按 Play 时 `ShowcaseSceneRoot` 在 Start 补 EventSystem
+并调用 `ShowcaseUIPlane.ActivateInScene()`，不再由 launcher 运行时开窗。
 
-- **Edit 模式**：场景里有一份 `ShowcasePreview (Edit Only)` prefab 实例，用于查看/调整布局；
-- **Play 模式**：`ShowcaseScenePreview` 在 Awake 立即移除预览，正式窗口仍由
-  `ShowcaseLauncher` 从 `Resources/Prefabs/UIs/ShowcaseUIPlane` 经 UISystem 加载；
-- 因此 Scene 里只有一个 Launcher 是正常的，Edit 下看到的是预览，不是运行时窗口。
+- **Edit 模式**：场景里就是 `ShowcaseUIPlane` 的 prefab 实例，可直接改层级或进入 Prefab Mode；
+- **Play 模式**：同一实例完成初始化；场景名包含 `Example` 时 Bootstrap 只初始化引擎、不跳转场景。
 
 - 8 个分类页：形状·图像 / 材质·滤镜 / 效果·遮罩 / 控件 / 文本 / 数据 / 动效·布局·导航 / 覆盖层；
 - 每页 4×2=8 张卡，`上一页/下一页` 翻页；
