@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- **展示卡 tint**：只重染原本深色底的 `GearInteractiveTint`，白色/彩色按钮和
+  `GearCalendar` 内部 Header/日期按钮保持原色，避免 Header 被改成 `#1E212B`。
 - **日历**：前后月补位日期文字改为弱化色；新增 `SelectToday()`；将卡片说明上移，避免
   与月份标题区域重叠；日期文字不再被通用主题 Text 覆盖，dark 下所有日期统一纯白，
   light 下补位日期保持弱化。

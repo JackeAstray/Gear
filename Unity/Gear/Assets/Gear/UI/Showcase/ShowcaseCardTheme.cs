@@ -41,8 +41,17 @@ namespace Gear.UI.Showcase
             GearInteractiveTint[] tints = root.GetComponentsInChildren<GearInteractiveTint>(true);
             for (int i = 0; i < tints.Length; i++)
             {
-                if (tints[i] == null) continue;
-                tints[i].SetColors(surface,
+                GearInteractiveTint tint = tints[i];
+                if (tint == null) continue;
+
+                // 日历自己管理 Header/日期按钮的白色与选中色，不能被改成 SurfaceRaised。
+                if (tint.GetComponentInParent<GearCalendar>() != null) continue;
+
+                // 只重染原本就是深色底的按钮；白色图标、彩色按钮保持原设计。
+                Graphic tintTarget = tint.Target;
+                if (tintTarget == null || !IsDarkNeutral(tintTarget.color)) continue;
+
+                tint.SetColors(surface,
                     Color.Lerp(surface, Color.white, 0.12f),
                     Color.Lerp(surface, Color.black, 0.18f),
                     selected,

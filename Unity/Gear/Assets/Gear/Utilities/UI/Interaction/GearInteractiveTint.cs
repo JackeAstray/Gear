@@ -36,6 +36,16 @@ namespace Gear.Utilities.UI.Interaction
                 interactive.StateChanged -= Apply;
         }
 
+        /// <summary>当前目标 Graphic；主题扫描用它判断原本是否是深色底。</summary>
+        public Graphic Target
+        {
+            get
+            {
+                if (graphic == null) graphic = GetComponent<Graphic>();
+                return graphic;
+            }
+        }
+
         /// <summary>运行时绑定依赖并立即应用。</summary>
         public void Bind(GearInteractive stateSource, Graphic targetGraphic)
         {
