@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Gear.Utilities.UI.Interaction;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -36,6 +37,8 @@ namespace Gear.Utilities.UI.Navigation
         [SerializeField] private bool canContinue = true;
         [SerializeField] private Button nextButton;
         [SerializeField] private Button backButton;
+        [SerializeField] private Color activeColor = new Color(0.49f, 0.36f, 0.99f, 1f);
+        [SerializeField] private Color inactiveColor = new Color(0.16f, 0.18f, 0.25f, 1f);
 
         [SerializeField] private UnityEvent<int> onStepChanged = new UnityEvent<int>();
         [SerializeField] private UnityEvent onCompleted = new UnityEvent();
@@ -140,7 +143,10 @@ namespace Gear.Utilities.UI.Navigation
                 if (step.page != null && step.page.activeSelf != (i == index))
                     step.page.SetActive(i == index);
                 if (step.indicator != null)
+                {
                     step.indicator.interactable = allowIndicatorNavigation;
+                    ApplyIndicatorColor(step.indicator, i == index ? activeColor : inactiveColor);
+                }
             }
 
             if (moveFocusToPage)
@@ -212,6 +218,25 @@ namespace Gear.Utilities.UI.Navigation
             }
 
             bindings.Clear();
+        }
+
+        private static void ApplyIndicatorColor(Button button, Color color)
+        {
+            if (button == null) return;
+
+            GearInteractiveTint tint = button.GetComponent<GearInteractiveTint>();
+            if (tint != null)
+            {
+                tint.SetColors(color,
+                    Color.Lerp(color, Color.white, 0.12f),
+                    Color.Lerp(color, Color.black, 0.18f),
+                    color,
+                    new Color(color.r, color.g, color.b, 0.45f));
+                return;
+            }
+
+            if (button.targetGraphic != null)
+                button.targetGraphic.color = color;
         }
 
         private void MoveFocus(Step step)

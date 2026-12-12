@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Gear.Utilities.UI.Interaction;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -32,6 +33,8 @@ namespace Gear.Utilities.UI.Navigation
         [SerializeField] private string defaultTab;
         [SerializeField] private bool autoSelectOnEnable = true;
         [SerializeField] private bool moveFocusToPage = true;
+        [SerializeField] private Color activeColor = new Color(0.49f, 0.36f, 0.99f, 1f);
+        [SerializeField] private Color inactiveColor = new Color(0.16f, 0.18f, 0.25f, 1f);
 
         [SerializeField] private UnityEvent<string> onTabChanged = new UnityEvent<string>();
 
@@ -99,6 +102,7 @@ namespace Gear.Utilities.UI.Navigation
                 Tab tab = tabs[i];
                 if (tab.page != null && tab.page.activeSelf != (tab.id == id))
                     tab.page.SetActive(tab.id == id);
+                ApplyButtonColor(tab.button, tab.id == id ? activeColor : inactiveColor);
             }
 
             if (moveFocusToPage)
@@ -150,6 +154,25 @@ namespace Gear.Utilities.UI.Navigation
             }
 
             bindings.Clear();
+        }
+
+        private static void ApplyButtonColor(Button button, Color color)
+        {
+            if (button == null) return;
+
+            GearInteractiveTint tint = button.GetComponent<GearInteractiveTint>();
+            if (tint != null)
+            {
+                tint.SetColors(color,
+                    Color.Lerp(color, Color.white, 0.12f),
+                    Color.Lerp(color, Color.black, 0.18f),
+                    color,
+                    new Color(color.r, color.g, color.b, 0.45f));
+                return;
+            }
+
+            if (button.targetGraphic != null)
+                button.targetGraphic.color = color;
         }
 
         private Tab Find(string id)

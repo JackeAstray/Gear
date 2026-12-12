@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Gear.Utilities.UI.Interaction;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -326,8 +327,22 @@ namespace Gear.Utilities.UI.Navigation
             for (int i = 0; i < indicators.Count; i++)
             {
                 Button indicator = indicators[i];
-                if (indicator == null || indicator.targetGraphic == null) continue;
-                indicator.targetGraphic.color = i == CurrentIndex ? activeIndicatorColor : inactiveIndicatorColor;
+                if (indicator == null) continue;
+
+                Color color = i == CurrentIndex ? activeIndicatorColor : inactiveIndicatorColor;
+                GearInteractiveTint tint = indicator.GetComponent<GearInteractiveTint>();
+                if (tint != null)
+                {
+                    tint.SetColors(color,
+                        Color.Lerp(color, Color.white, 0.12f),
+                        Color.Lerp(color, Color.black, 0.18f),
+                        color,
+                        new Color(color.r, color.g, color.b, 0.45f));
+                    continue;
+                }
+
+                if (indicator.targetGraphic != null)
+                    indicator.targetGraphic.color = color;
             }
         }
 

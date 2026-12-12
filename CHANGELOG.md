@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
+  active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
   `GearPageView` 内部的 TMP，保留控件自己维护的选中/未选/页面标签色。
 - **展示卡 tint**：只重染原本深色底的 `GearInteractiveTint`，白色/彩色按钮和
