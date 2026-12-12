@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using NUnit.Framework;
 using UnityEngine;
 using Gear.Framework.Runtime.Languages;
@@ -50,6 +51,34 @@ namespace Gear.Tests
 
             Assert.AreEqual("Killed 3 enemies", db.Format("kill", new[] { "en-US" }, 3));
             Assert.AreEqual("Broken {", db.Format("bad", new[] { "en-US" }, 1));
+        }
+
+        [Test]
+        public void FormatNamed_ReplacesNamedAndFormattedArguments()
+        {
+            var values = new Dictionary<string, object>
+            {
+                { "name", "Alice" },
+                { "count", 3 },
+                { "value", 1234.5 },
+            };
+
+            Assert.AreEqual("Alice killed 3 enemies",
+                LocalizationFormatter.FormatNamed("{name} killed {count} enemies", values, CultureInfo.InvariantCulture));
+            Assert.AreEqual("1,234.5",
+                LocalizationFormatter.FormatNamed("{value:N1}", values, CultureInfo.InvariantCulture));
+            Assert.AreEqual("{missing}", LocalizationFormatter.FormatNamed("{missing}", values, CultureInfo.InvariantCulture));
+        }
+
+        [Test]
+        public void PluralCategory_HandlesEnglishRussianAndChinese()
+        {
+            Assert.AreEqual("one", LocalizationFormatter.PluralCategory("en-US", 1));
+            Assert.AreEqual("other", LocalizationFormatter.PluralCategory("en-US", 2));
+            Assert.AreEqual("one", LocalizationFormatter.PluralCategory("ru-RU", 21));
+            Assert.AreEqual("few", LocalizationFormatter.PluralCategory("ru-RU", 22));
+            Assert.AreEqual("many", LocalizationFormatter.PluralCategory("ru-RU", 25));
+            Assert.AreEqual("other", LocalizationFormatter.PluralCategory("zh-CN", 1));
         }
 
         [Test]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace Gear.Framework.Runtime.Languages
@@ -19,11 +20,13 @@ namespace Gear.Framework.Runtime.Languages
     {
         [SerializeField] private string locale = "zh-CN";
         [SerializeField] private List<LocalizationEntry> entries = new List<LocalizationEntry>();
+        [SerializeField] private TMP_FontAsset font;
 
         private Dictionary<string, string> map;
 
         public string Locale => locale;
         public IReadOnlyList<LocalizationEntry> Entries => entries;
+        public TMP_FontAsset Font => font;
 
         public void SetEntries(string localeCode, IEnumerable<LocalizationEntry> items)
         {

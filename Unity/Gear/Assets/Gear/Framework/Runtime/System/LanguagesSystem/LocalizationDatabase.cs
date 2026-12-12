@@ -28,6 +28,18 @@ namespace Gear.Framework.Runtime.Languages
             return tables.ContainsKey(NormalizeLocale(locale));
         }
 
+        public bool TryGetTable(string locale, out LocalizationTable table)
+        {
+            table = null;
+            if (string.IsNullOrEmpty(locale)) return false;
+            return tables.TryGetValue(NormalizeLocale(locale), out table) && table != null;
+        }
+
+        public bool HasKey(string locale, string key)
+        {
+            return TryGetTable(locale, out LocalizationTable table) && table.HasKey(key);
+        }
+
         public bool TryGet(string locale, string key, out string value)
         {
             value = null;

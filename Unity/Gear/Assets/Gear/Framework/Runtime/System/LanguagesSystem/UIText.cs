@@ -23,6 +23,7 @@ namespace Gear.Framework.Runtime.Languages
 
         private TMP_Text tmpTextComponent;
         private Text textComponent;
+        private object[] formatArgs;
 
         /// <summary>R3 订阅管理器 —— OnDestroy 时自动取消所有订阅</summary>
         private IDisposable languageSubscription;
@@ -129,13 +130,22 @@ namespace Gear.Framework.Runtime.Languages
         public void SetNumber(int number)
         {
             this.number = number;
+            key = string.Empty;
+            formatArgs = null;
             GetTextLanguage();
         }
 
         /// <summary>设置字符串 Key；Key 优先于旧 number。</summary>
-        public void SetKey(string key)
+        public void SetKey(string key, params object[] args)
         {
             this.key = string.IsNullOrEmpty(key) ? string.Empty : key;
+            formatArgs = args;
+            GetTextLanguage();
+        }
+
+        public void SetArguments(params object[] args)
+        {
+            formatArgs = args;
             GetTextLanguage();
         }
 
@@ -151,13 +161,17 @@ namespace Gear.Framework.Runtime.Languages
 
             string value = string.IsNullOrEmpty(key)
                 ? languages.GetTextById(number)
-                : languages.GetText(key);
+                : formatArgs != null && formatArgs.Length > 0
+                    ? languages.GetText(key, formatArgs)
+                    : languages.GetText(key);
 
             if (!string.IsNullOrEmpty(value))
             {
                 // 设置文本组件的文本
                 if (tmpTextComponent != null)
                 {
+                    TMP_FontAsset font = languages.GetFont(languages.Locale);
+                    if (font != null) tmpTextComponent.font = font;
                     tmpTextComponent.text = value;
                 }
 

@@ -6,6 +6,7 @@ using R3;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using TMPro;
 using UnityEngine;
 
 namespace Gear.Framework.Runtime.Languages
@@ -237,6 +238,63 @@ namespace Gear.Framework.Runtime.Languages
         public string GetText(string key, params object[] args)
         {
             return database.Format(key, GetFallbackChain(), args);
+        }
+
+        /// <summary>使用 {name} / {name:N0} 命名占位符格式化。</summary>
+        public string GetText(string key, IReadOnlyDictionary<string, object> values)
+        {
+            string text = database.Get(key, GetFallbackChain());
+            return string.IsNullOrEmpty(text)
+                ? string.Empty
+                : LocalizationFormatter.FormatNamed(text, values, LocalizationFormatter.GetCulture(Locale));
+        }
+
+        /// <summary>按 CLDR 类别选择 key.one / key.few / key.many / key.other。</summary>
+        public string GetPlural(string key, int count, IReadOnlyDictionary<string, object> values = null)
+        {
+            if (string.IsNullOrEmpty(key)) return string.Empty;
+            string category = LocalizationFormatter.PluralCategory(Locale, count);
+            List<string> chain = GetFallbackChain();
+            string text = null;
+            for (int i = 0; i < chain.Count && text == null; i++)
+            {
+                if (!database.TryGetTable(chain[i], out LocalizationTable table)) continue;
+                if (!table.TryGet(key + "." + category, out text))
+                {
+                    if (!table.TryGet(key + ".other", out text))
+                        table.TryGet(key, out text);
+                }
+            }
+            if (string.IsNullOrEmpty(text)) return GetText(key);
+            return values != null && values.Count > 0
+                ? LocalizationFormatter.FormatNamed(text, values, LocalizationFormatter.GetCulture(Locale))
+                : text;
+        }
+
+        public string FormatNumber(double value, string format = "N0")
+        {
+            return LocalizationFormatter.FormatNumber(value, Locale, format);
+        }
+
+        public string FormatDate(DateTime value, string format = "d")
+        {
+            return LocalizationFormatter.FormatDate(value, Locale, format);
+        }
+
+        /// <summary>当前 locale 的字体；缺失时按 fallback 链回退。</summary>
+        public TMP_FontAsset GetFont(string locale = null)
+        {
+            List<string> chain = GetFallbackChain();
+            string requested = LocalizationDatabase.NormalizeLocale(locale ?? Locale);
+            if (!string.IsNullOrEmpty(requested) && chain.Count > 0 && chain[0] != requested)
+                chain.Insert(0, requested);
+
+            for (int i = 0; i < chain.Count; i++)
+            {
+                if (database.TryGetTable(chain[i], out LocalizationTable table) && table.Font != null)
+                    return table.Font;
+            }
+            return null;
         }
 
         public string GetTextById(int number)
