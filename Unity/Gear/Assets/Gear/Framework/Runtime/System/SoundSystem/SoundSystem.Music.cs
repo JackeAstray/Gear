@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using Gear.Base;
 using Gear.Framework.Runtime.Resources;
 using Gear.Framework.Runtime.Scene;
@@ -41,14 +41,9 @@ namespace Gear.Framework.Runtime.Sound
             }
             foreach (var obj in snapshot)
             {
-                if (obj != null)
-                {
-                    var item = obj.GetComponent<SoundItem>();
-                    if (item != null)
-                    {
-                        item.SetProperties(volume, muted);
-                    }
-                }
+                if (obj == null) continue;
+                if (sfxItems.TryGetValue(obj, out SoundItem item) && item != null)
+                    item.SetProperties(volume, muted);
             }
             snapshot.Clear();
         }
@@ -60,13 +55,14 @@ namespace Gear.Framework.Runtime.Sound
         /// <param name="volume">音量（null 表示使用默认音量）</param>
         public async UniTask PlayMusic(int index, float? volume = null)
         {
-            if (soundConfigDict != null && soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
+            if (!IsInited || soundConfigDict == null) return;
+            if (soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
             {
                 // 与 PlaySwitch 共用版本号：并发 PlayMusic/PlaySwitch 时最新调用优先，旧链 await 恢复后退出
                 int version = ++musicSwitchVersion;
                 currentMusicIndex = index;
                 AudioClip audioClip = await GetAudioClipAsync(soundConfig.Path, soundConfig.Name);
-                if (version != musicSwitchVersion) return; // 已被更新的 PlayMusic/PlaySwitch 取代
+                if (!IsInited || version != musicSwitchVersion) return; // Clear 或更新的 PlayMusic/PlaySwitch
                 if (audioClip != null)
                 {
                     EnsureAudioSource();
@@ -118,7 +114,8 @@ namespace Gear.Framework.Runtime.Sound
 
         public async UniTask PlaySwitch(int index)
         {
-            if (soundConfigDict == null || !soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
+            if (!IsInited || soundConfigDict == null ||
+                !soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
                 return;
 
             int version = ++musicSwitchVersion;
@@ -126,11 +123,11 @@ namespace Gear.Framework.Runtime.Sound
             // 启动淡出（不等待），同时并行加载新曲目
             var fadeOutTask = FadeOut();
             AudioClip newClip = await GetAudioClipAsync(soundConfig.Path, soundConfig.Name);
-            if (version != musicSwitchVersion) return; // 已被更新的 PlaySwitch 取代
+            if (!IsInited || version != musicSwitchVersion) return; // Clear 或更新的 PlaySwitch
 
             // 等待淡出完成
             await fadeOutTask;
-            if (version != musicSwitchVersion) return;
+            if (!IsInited || version != musicSwitchVersion) return;
 
             // 切换曲目并淡入
             EnsureAudioSource();

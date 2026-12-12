@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using Gear.Base;
 using Gear.Framework.Runtime.Resources;
 using Gear.Framework.Runtime.Scene;
@@ -28,7 +28,7 @@ namespace Gear.Framework.Runtime.Sound
         {
             try
             {
-                if (soundConfigDict != null && soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
+                if (IsInited && soundConfigDict != null && soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
                 {
                     // 同音效限流：在 await 之前判断，防止连点瞬间叠发多个加载协程与同声源实例
                     if (minSfxRetriggerInterval > 0f && !string.IsNullOrEmpty(soundConfig.Path))
@@ -39,6 +39,8 @@ namespace Gear.Framework.Runtime.Sound
                         {
                             return;
                         }
+                        // 音效路径数量可能随内容增长；限制字典规模，避免长期运行只增不减。
+                        if (lastSfxPlayTimes.Count > 512) lastSfxPlayTimes.Clear();
                         lastSfxPlayTimes[soundConfig.Path] = now;
                     }
 
@@ -50,17 +52,16 @@ namespace Gear.Framework.Runtime.Sound
                         GameObject go = Spawn(cachedSfxPrefab);
                         if (go != null)
                         {
-                            if (emitter != null)
-                            {
-                                go.transform.SetParent(emitter);
-                                go.transform.localPosition = Vector3.zero;
-                            }
-                            else if (spatialBlend > 0f)
+                            if (emitter == null && spatialBlend > 0f)
                             {
                                 // 3D 音效未指定发射器：提示并保持在世界原点播放
                                 Log.Warning("PlaySfx: 索引 {0} 的 spatialBlend>0 但未传 emitter，将在世界原点播放 3D 音效", index);
                             }
-                            SoundItem soundObj = go.GetComponent<SoundItem>();
+
+                            // Spawn 已登记 SoundItem；Processing 内部负责设置 emitter 父子关系，
+                            // 这里不再重复 SetParent。
+                            if (!sfxItems.TryGetValue(go, out SoundItem soundObj))
+                                soundObj = go.GetComponent<SoundItem>();
                             if (soundObj != null)
                             {
                                 float effectiveVolume = volume ?? GameOption.CurrentOption.sfxVolume;

@@ -76,14 +76,17 @@ namespace Gear.Framework.Runtime.Sound
         // 从 Addressables 加载的 clip 来源记录（用于按来源正确释放：Addressables.Release vs Resources 卸载）
         private readonly HashSet<string> addressableClips = new HashSet<string>();
 
-        // 启动时预设对象池
+        // 启动时预设对象池（Inspector 配置，Clear 不清空）
         public List<StartupPool> startupPools = new List<StartupPool>();
+        // 没有配置时使用的默认池
+        private StartupPool defaultPool;
         //预设对象池
         private Dictionary<GameObject, IObjectPool<GameObject>> pooledObjects = new Dictionary<GameObject, IObjectPool<GameObject>>();
         //生成对象池 特效
         private Dictionary<GameObject, GameObject> sfxObjects = new Dictionary<GameObject, GameObject>();
-        // sfxObjects 的平行缓存（obj → AudioSource）：Spawn 时登记，IsClipInUse 驱逐扫描 O(1) 无需 GetComponent
+        // sfxObjects 的平行缓存（obj → AudioSource/SoundItem）：Spawn 时登记，避免热路径反复 GetComponent
         private readonly Dictionary<GameObject, AudioSource> sfxSources = new Dictionary<GameObject, AudioSource>();
+        private readonly Dictionary<GameObject, SoundItem> sfxItems = new Dictionary<GameObject, SoundItem>();
         // 上次清扫已销毁对象残留的时间（低频清扫，避免逐帧遍历字典）
         private float lastSfxCleanupTime = -1f;
         private const float SfxCleanupInterval = 10f;
@@ -263,6 +266,8 @@ namespace Gear.Framework.Runtime.Sound
         {
             Log.Debug("SoundSystem 清除数据");
             IsInited = false;
+            // 让所有在途音乐切换链失效，避免 Clear 后旧 await 恢复又播放旧曲目
+            musicSwitchVersion++;
             // 代次自增：使所有在途加载任务写缓存前校验失败（见 LoadAudioClipAndCacheAsync）
             cacheGeneration++;
             // 取消正在进行的预热任务
@@ -276,7 +281,8 @@ namespace Gear.Framework.Runtime.Sound
             foreach (var path in loadedPoolPaths)
                 Modules.Get<ResourcesSystem>().DeleteAssetCache(path);
             loadedPoolPaths.Clear();
-            startupPools.Clear();
+            // startupPools 是 Inspector/运行时配置，不属于临时池状态，Clear 不能清空它
+            defaultPool = null;
 
             // 释放预设对象池中的所有 GameObject（Dispose 比 Clear 更彻底）
             foreach (var pool in pooledObjects.Values)
@@ -296,6 +302,7 @@ namespace Gear.Framework.Runtime.Sound
             }
             sfxObjects.Clear();
             sfxSources.Clear();
+            sfxItems.Clear();
             lastSfxCleanupTime = -1f;
 
             // 停止音乐并释放 AudioSource

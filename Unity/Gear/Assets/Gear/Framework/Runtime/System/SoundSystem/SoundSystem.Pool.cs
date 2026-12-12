@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using Gear.Base;
 using Gear.Framework.Runtime.Resources;
 using Gear.Framework.Runtime.Scene;
@@ -44,26 +44,44 @@ namespace Gear.Framework.Runtime.Sound
         /// </summary>
         public void CreatePools()
         {
-            StartupPool pool = new StartupPool();
-            pool.size = 20;
-            pool.parent = sfxRoot.transform;
-            pool.prefab = Modules.Get<ResourcesSystem>().Load<GameObject>(poolPath);
+            cachedSfxPrefab = null;
 
-            if (pool.prefab == null)
+            // 优先使用 Inspector/运行时配置的池，不再每次 Init 都塞入一个硬编码默认池。
+            if (startupPools != null)
+            {
+                for (int i = 0; i < startupPools.Count; i++)
+                {
+                    StartupPool configured = startupPools[i];
+                    if (configured == null || configured.prefab == null) continue;
+
+                    Transform parent = configured.parent != null ? configured.parent : sfxRoot.transform;
+                    CreatePool(configured.prefab, Mathf.Max(1, configured.size), parent);
+                    if (cachedSfxPrefab == null) cachedSfxPrefab = configured.prefab;
+                }
+            }
+
+            if (cachedSfxPrefab != null) return;
+
+            // 没有有效配置时才使用默认 SoundItem 池。
+            if (defaultPool == null)
+            {
+                defaultPool = new StartupPool
+                {
+                    size = 20,
+                    parent = sfxRoot.transform,
+                    prefab = Modules.Get<ResourcesSystem>().Load<GameObject>(poolPath),
+                };
+            }
+
+            if (defaultPool.prefab == null)
             {
                 Log.Error("SoundSystem 对象池 prefab 加载失败，路径: {0}", poolPath);
                 return;
             }
 
-            startupPools.Add(pool);
-            loadedPoolPaths.Add(poolPath);
-
-            // 仅对新添加的 pool 创建对象池（不再冗余重建所有已有池）
-            CreatePool(pool.prefab, pool.size, pool.parent);
-
-            // 缓存第一个有效 prefab，避免 PlaySfx 每次遍历 startupPools
-            if (cachedSfxPrefab == null)
-                cachedSfxPrefab = pool.prefab;
+            if (!loadedPoolPaths.Contains(poolPath)) loadedPoolPaths.Add(poolPath);
+            CreatePool(defaultPool.prefab, defaultPool.size, defaultPool.parent != null ? defaultPool.parent : sfxRoot.transform);
+            cachedSfxPrefab = defaultPool.prefab;
         }
 
         // 缓存的音效 prefab（避免 PlaySfx 每次遍历 startupPools）
@@ -194,9 +212,11 @@ namespace Gear.Framework.Runtime.Sound
             obj.transform.localRotation = rotation;
 
             sfxObjects[obj] = prefab;
-            // 平行缓存 AudioSource：IsClipInUse 驱逐扫描无需每对象 GetComponent
+            // 平行缓存 AudioSource/SoundItem：IsClipInUse、SetSfxProperties、PlaySfx 热路径无需 GetComponent
             var src = obj.GetComponent<AudioSource>();
             if (src != null) sfxSources[obj] = src;
+            var item = obj.GetComponent<SoundItem>();
+            if (item != null) sfxItems[obj] = item;
             return obj;
         }
 
@@ -231,6 +251,7 @@ namespace Gear.Framework.Runtime.Sound
                     pool.Release(obj);
                     sfxObjects.Remove(obj);
                     sfxSources.Remove(obj);
+                    sfxItems.Remove(obj);
                 }
                 else
                 {
@@ -239,6 +260,7 @@ namespace Gear.Framework.Runtime.Sound
                     UnityEngine.Object.Destroy(obj);
                     sfxObjects.Remove(obj);
                     sfxSources.Remove(obj);
+                    sfxItems.Remove(obj);
                 }
             }
             else
@@ -270,6 +292,7 @@ namespace Gear.Framework.Runtime.Sound
                 {
                     sfxObjects.Remove(key);
                     sfxSources.Remove(key);
+                    sfxItems.Remove(key);
                 }
             }
         }

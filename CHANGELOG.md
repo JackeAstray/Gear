@@ -43,6 +43,9 @@
 
 ### Fixed
 
+- **SoundSystem 优化**：初始化时优先使用 Inspector 配置的 `startupPools`，只在一项有效配置都没有时创建默认池；
+  `Clear` 不再清空用户的池配置；新增 `SoundItem` 平行缓存，减少播放/调音量热路径的 `GetComponent`；
+  `PlayMusic/PlaySfx` 增加初始化保护，`Clear` 使在途音乐切换失效；限制音效限流字典规模。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
