@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Pool;
 using UnityEngine.Rendering;
 
@@ -29,6 +30,7 @@ namespace Gear.Framework.Runtime.Sound
             sfxRoot.transform.position = Vector3.zero;
 
             source = musicRoot.AddComponent<AudioSource>();
+            if (musicMixerGroup != null) source.outputAudioMixerGroup = musicMixerGroup;
 
             // 仅在真正的 Play Mode 中挂到 DontDestroyOnLoad。
             // 编辑器播放状态切换、预览或脚本触发的编辑器上下文不允许调用它。
@@ -55,7 +57,8 @@ namespace Gear.Framework.Runtime.Sound
                     if (configured == null || configured.prefab == null) continue;
 
                     Transform parent = configured.parent != null ? configured.parent : sfxRoot.transform;
-                    CreatePool(configured.prefab, Mathf.Max(1, configured.size), parent);
+                    CreatePool(configured.prefab, Mathf.Max(1, configured.size), parent,
+                        configured.maxSize, configured.mixerGroup);
                     if (cachedSfxPrefab == null) cachedSfxPrefab = configured.prefab;
                 }
             }
@@ -96,11 +99,25 @@ namespace Gear.Framework.Runtime.Sound
         /// <param name="parent"></param>
         public void CreatePool(GameObject prefab, int size, Transform parent)
         {
+            CreatePool(prefab, size, parent, 0, null);
+        }
+
+        /// <summary>创建对象池；maxSize=0 时使用 size*2，mixerGroup 可把该池 AudioSource 路由到总线。</summary>
+        public void CreatePool(GameObject prefab, int size, Transform parent, int maxSize, AudioMixerGroup mixerGroup)
+        {
             if (prefab != null && !pooledObjects.ContainsKey(prefab))
             {
                 var newPool = new UnityEngine.Pool.ObjectPool<GameObject>(
                     createFunc: () => GameObject.Instantiate(prefab, parent),
-                    actionOnGet: (obj) => obj.SetActive(true),
+                    actionOnGet: (obj) =>
+                    {
+                        obj.SetActive(true);
+                        if (mixerGroup != null)
+                        {
+                            var source = obj.GetComponent<AudioSource>();
+                            if (source != null) source.outputAudioMixerGroup = mixerGroup;
+                        }
+                    },
                     actionOnRelease: (obj) =>
                     {
                         obj.transform.SetParent(sfxRoot.transform);
@@ -109,7 +126,7 @@ namespace Gear.Framework.Runtime.Sound
                     actionOnDestroy: (obj) => GameObject.Destroy(obj),
                     collectionCheck: true, // 安全检查，防止对象被重复释放
                     defaultCapacity: size,
-                    maxSize: size * 2 // 可根据需求调整
+                    maxSize: maxSize > 0 ? maxSize : size * 2
                 );
 
                 // 预热对象池

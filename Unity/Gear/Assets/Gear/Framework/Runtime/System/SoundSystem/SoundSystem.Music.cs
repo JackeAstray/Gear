@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Pool;
 using UnityEngine.Rendering;
 
@@ -25,6 +26,23 @@ namespace Gear.Framework.Runtime.Sound
                 source.volume = volume;
                 source.mute = muted;
             }
+            // 总线音量与 source.volume 叠加；未配置 Mixer 时 AudioMixerBus 安全 no-op。
+            AudioMixerBus.SetBusVolume(musicMixer, AudioMixerBus.MusicVolumeParam, muted ? 0f : volume);
+        }
+
+        /// <summary>
+        /// 配置可选 AudioMixer 总线。建议在 Init 前调用；已创建的池会在下次 Get 时应用 SFX Group。
+        /// </summary>
+        public void ConfigureAudioMixers(AudioMixer music, AudioMixerGroup musicGroup,
+            AudioMixer sfx, AudioMixerGroup sfxGroup)
+        {
+            musicMixer = music;
+            musicMixerGroup = musicGroup;
+            sfxMixer = sfx;
+            sfxMixerGroup = sfxGroup;
+
+            EnsureAudioSource();
+            if (source != null) source.outputAudioMixerGroup = musicMixerGroup;
         }
 
         /// <summary>
@@ -32,6 +50,7 @@ namespace Gear.Framework.Runtime.Sound
         /// </summary>
         public void SetSfxProperties(float volume, bool muted)
         {
+            AudioMixerBus.SetBusVolume(sfxMixer, AudioMixerBus.SfxVolumeParam, muted ? 0f : volume);
             if (sfxObjects.Count == 0) return;
             // 使用可复用列表避免每次分配
             var snapshot = GetSpawnedList();

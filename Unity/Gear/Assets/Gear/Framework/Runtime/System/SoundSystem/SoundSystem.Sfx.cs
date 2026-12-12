@@ -98,6 +98,7 @@ namespace Gear.Framework.Runtime.Sound
         /// </summary>
         private void ApplyLowLatencyAudioSettings()
         {
+            if (audioSettingsApplied) return;
             try
             {
                 var config = AudioSettings.GetConfiguration();
@@ -130,6 +131,7 @@ namespace Gear.Framework.Runtime.Sound
 
                 if (AudioSettings.Reset(config))
                 {
+                    audioSettingsApplied = true;
                     Log.Debug("[AudioSettings] 音频配置已应用 DSP Buffer: {0} samples, Bluetooth: {1}", config.dspBufferSize, isBluetooth);
                 }
                 else

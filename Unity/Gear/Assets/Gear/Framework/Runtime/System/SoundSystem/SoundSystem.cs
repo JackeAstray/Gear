@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Pool;
 using UnityEngine.Rendering;
 
@@ -80,6 +81,11 @@ namespace Gear.Framework.Runtime.Sound
         public List<StartupPool> startupPools = new List<StartupPool>();
         // 没有配置时使用的默认池
         private StartupPool defaultPool;
+        // 可选 AudioMixer 总线；未配置时保持原有 source.volume 行为
+        public AudioMixer musicMixer;
+        public AudioMixer sfxMixer;
+        public AudioMixerGroup musicMixerGroup;
+        public AudioMixerGroup sfxMixerGroup;
         //预设对象池
         private Dictionary<GameObject, IObjectPool<GameObject>> pooledObjects = new Dictionary<GameObject, IObjectPool<GameObject>>();
         //生成对象池 特效
@@ -143,11 +149,15 @@ namespace Gear.Framework.Runtime.Sound
                 {
                     source = musicRoot.AddComponent<AudioSource>();
                 }
+                if (musicMixerGroup != null) source.outputAudioMixerGroup = musicMixerGroup;
             }
         }
 
         // 预热取消令牌（Clear 时取消正在进行的预热任务）
         private CancellationTokenSource warmupCts;
+
+        // AudioSettings.Reset 是全局重配，重复 Init 不应反复触发设备重建
+        private bool audioSettingsApplied;
 
         // 缓存代次：Clear() 时自增。在途的 LoadAudioClipAndCacheAsync 写缓存前校验代次一致，
         // 避免 Clear 后旧任务完成时把已清空的缓存条目复活（LRU 节点缺失 → 永不驱逐、句柄永久泄漏）
@@ -363,8 +373,11 @@ namespace Gear.Framework.Runtime.Sound
     [System.Serializable]
     public class StartupPool
     {
-        public int size;
+        [Min(1)] public int size = 10;
+        [Tooltip("0 表示 size * 2")]
+        public int maxSize;
         public Transform parent;
         public GameObject prefab;
+        public AudioMixerGroup mixerGroup;
     }
 }
