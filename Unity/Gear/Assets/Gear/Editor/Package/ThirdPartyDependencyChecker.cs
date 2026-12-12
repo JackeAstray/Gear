@@ -48,7 +48,7 @@ namespace Gear.EditorTools.Package
             new Rule("DOTween", "com.demigiant.dotween", "Plugins/DOTween"),
         };
 
-        [MenuItem("Gear/开发/检查第三方依赖冲突", false, 510)]
+        [MenuItem("Gear/开发与诊断/检查第三方依赖冲突", false, 510)]
         public static void CheckFromMenu()
         {
             IList<string> conflicts = Check();

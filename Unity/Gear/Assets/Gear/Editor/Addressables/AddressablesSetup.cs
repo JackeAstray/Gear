@@ -218,11 +218,11 @@ namespace Gear.EditorTools.Addressables
 
         // ---------------------------------------------------------------- 菜单
 
-        private const string MenuEnable = "Gear/Addressables/启用 Addressables（检查安装并初始化配置）";
-        private const string MenuDisable = "Gear/Addressables/关闭 Addressables（运行时改走 Resources）";
-        private const string MenuEnsure = "Gear/Addressables/配置/初始化配置（分组+Label+Profile）";
-        private const string MenuRemoteCatalog = "Gear/Addressables/配置/启用远程 Catalog";
-        private const string MenuDelete = "Gear/Addressables/配置/删除本地 Addressables 配置";
+        private const string MenuEnable = "Gear/构建与发布/Addressables/启用 Addressables（检查安装并初始化配置）";
+        private const string MenuDisable = "Gear/构建与发布/Addressables/关闭 Addressables（运行时改走 Resources）";
+        private const string MenuEnsure = "Gear/构建与发布/Addressables/配置/初始化配置（分组+Label+Profile）";
+        private const string MenuRemoteCatalog = "Gear/构建与发布/Addressables/配置/启用远程 Catalog";
+        private const string MenuDelete = "Gear/构建与发布/Addressables/配置/删除本地 Addressables 配置";
 
         [MenuItem(MenuEnable, false, 401)]
         private static void EnableMenu()

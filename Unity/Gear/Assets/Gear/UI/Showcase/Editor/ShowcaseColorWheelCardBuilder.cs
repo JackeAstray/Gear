@@ -15,7 +15,7 @@ namespace Gear.UI.Showcase.Editor
         private const string Target = "Assets/Gear/UI/Showcase/Cards/widgets/159-控件---ColorWheel.prefab";
         private const string CatalogPath = "Assets/Gear/Resources/UI/Showcase/ShowcaseCatalog.asset";
 
-        [MenuItem("Gear/UI 展厅/补 ColorWheel 展卡（一次性）", false, 131)]
+        [MenuItem("Gear/界面/展厅/维护/补 ColorWheel 展卡（一次性）", false, 931)]
         public static void Build()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(Target) == null)

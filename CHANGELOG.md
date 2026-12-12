@@ -14,6 +14,9 @@
 
 ### Changed
 
+- **编辑器菜单整理**：Gear 顶栏收敛为「工具箱 / 界面 / 内容与数据 / 构建与发布 / 开发与诊断」
+  五组；Addressables、构建、打包归入构建与发布，ImageEx/展厅/样式/控件工具归入界面，
+  Excel/本地化归入内容与数据；同步更新 Toolbox 跳转与维护型展卡入口。
 - **多语言重设计**：新增按 locale 拆分的 `LocalizationTable` 与 `LocalizationDatabase`，支持字符串 Key、
   fallback 链和新增语言无需改 enum；`LanguagesSystem` 保留旧 int ID/`LanguagesContainer` 兼容，
   `UIText` 支持 `SetKey`，`GameOption` 增加 `locale` 字段；设置面板按

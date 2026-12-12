@@ -81,18 +81,18 @@ namespace Gear.EditorTools.Addressables
         //  上传入口（独立菜单触发）
         // ============================================================
         /// <summary>未安装包或未启用 Addressables 时灰掉上传菜单。</summary>
-        [MenuItem("Gear/Addressables/上传/OSS 上传配置…", true)]
-        [MenuItem("Gear/Addressables/上传/上传到 OSS（增量）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/上传/OSS 上传配置…", true)]
+        [MenuItem("Gear/构建与发布/Addressables/上传/上传到 OSS（增量）", true)]
         private static bool UploadMenuValidate() => AddressablesSetup.CanUseAddressables;
 
         /// <summary>打开 OSS 上传配置窗口（Endpoint / Bucket / AK / SK / Prefix / Version）</summary>
-        [MenuItem("Gear/Addressables/上传/OSS 上传配置…", false, 440)]
+        [MenuItem("Gear/构建与发布/Addressables/上传/OSS 上传配置…", false, 440)]
         public static void OpenConfigWindow()
         {
             OSSUploadConfigWindow.Open();
         }
 
-        [MenuItem("Gear/Addressables/上传/上传到 OSS（增量）", false, 441)]
+        [MenuItem("Gear/构建与发布/Addressables/上传/上传到 OSS（增量）", false, 441)]
         public static void UploadToOSS()
         {
             bool ok = UploadToOSSCore(out string message);

@@ -39,17 +39,17 @@ namespace Gear.EditorTools.Addressables
         /// 推荐入口 —— 流水线与日常发版统一调用，避免漏迁某一类资源。
         /// </summary>
         /// <summary>未安装包或未启用 Addressables 时灰掉迁移菜单，避免工具自己把配置创建出来。</summary>
-        [MenuItem("Gear/Addressables/迁移/一键迁移全部（UI+音频+图片）", true)]
-        [MenuItem("Gear/Addressables/迁移/UI 资源（复制+重映射）", true)]
-        [MenuItem("Gear/Addressables/迁移/音频（Sounds → Remote_Sounds）", true)]
-        [MenuItem("Gear/Addressables/迁移/图片（UI Sprites → Remote_Textures）", true)]
-        [MenuItem("Gear/Addressables/迁移/配置（ScriptableObjects → BuiltIn_Config）", true)]
-        [MenuItem("Gear/Addressables/迁移/预制体（非 UI → BuiltIn_Prefabs）", true)]
-        [MenuItem("Gear/Addressables/迁移/场景（非示例 → Remote_Scenes）", true)]
-        [MenuItem("Gear/Addressables/迁移/字体（TMP → BuiltIn_Fonts）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/一键迁移全部（UI+音频+图片）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/UI 资源（复制+重映射）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/音频（Sounds → Remote_Sounds）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/图片（UI Sprites → Remote_Textures）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/配置（ScriptableObjects → BuiltIn_Config）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/预制体（非 UI → BuiltIn_Prefabs）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/场景（非示例 → Remote_Scenes）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/字体（TMP → BuiltIn_Fonts）", true)]
         private static bool MigrateMenuValidate() => AddressablesSetup.CanUseAddressables;
 
-        [MenuItem("Gear/Addressables/迁移/一键迁移全部（UI+音频+图片）", false, 430)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/一键迁移全部（UI+音频+图片）", false, 430)]
         public static void MigrateAll()
         {
             MigrateUI();
@@ -62,7 +62,7 @@ namespace Gear.EditorTools.Addressables
             Log.Debug("[AddressablesMigrator] 全部迁移完成（UI + 音频 + 图片 + 配置 + 预制体 + 场景 + 字体）", channel: LogChannel.Resource);
         }
 
-        [MenuItem("Gear/Addressables/迁移/UI 资源（复制+重映射）", false, 431)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/UI 资源（复制+重映射）", false, 431)]
         public static void MigrateUI()
         {
             // 确保配置与分组存在
@@ -276,7 +276,7 @@ namespace Gear.EditorTools.Addressables
         // =====================================================================
 
         /// <summary>迁移音频：Resources/Sounds → AddressableAssets/Remote/Sounds（Remote_Sounds 分组）</summary>
-        [MenuItem("Gear/Addressables/迁移/音频（Sounds → Remote_Sounds）", false, 432)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/音频（Sounds → Remote_Sounds）", false, 432)]
         public static void MigrateSounds()
         {
             MigrateLeafAssets(
@@ -288,7 +288,7 @@ namespace Gear.EditorTools.Addressables
         }
 
         /// <summary>迁移纹理：Resources/UI/Sprites → AddressableAssets/Remote/Textures（Remote_Textures 分组）</summary>
-        [MenuItem("Gear/Addressables/迁移/图片（UI Sprites → Remote_Textures）", false, 433)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/图片（UI Sprites → Remote_Textures）", false, 433)]
         public static void MigrateTextures()
         {
             MigrateLeafAssets(
@@ -387,7 +387,7 @@ namespace Gear.EditorTools.Addressables
         // =====================================================================
 
         /// <summary>迁移配置：Resources/ScriptableObjects → AddressableAssets/BuiltIn/Config（BuiltIn_Config 分组）</summary>
-        [MenuItem("Gear/Addressables/迁移/配置（ScriptableObjects → BuiltIn_Config）", false, 434)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/配置（ScriptableObjects → BuiltIn_Config）", false, 434)]
         public static void MigrateConfig()
         {
             // 配置资产（GameConfig / LanguagesContainer / SoundConfigContainer）只引用共享脚本，
@@ -402,7 +402,7 @@ namespace Gear.EditorTools.Addressables
         }
 
         /// <summary>迁移非 UI 预制体：Resources/Prefabs（排除 UIs，由 MigrateUI 负责）→ AddressableAssets/BuiltIn/Prefabs（BuiltIn_Prefabs 分组）</summary>
-        [MenuItem("Gear/Addressables/迁移/预制体（非 UI → BuiltIn_Prefabs）", false, 435)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/预制体（非 UI → BuiltIn_Prefabs）", false, 435)]
         public static void MigratePrefabs()
         {
             string srcRoot = GearPaths.InFramework("Resources/Prefabs");
@@ -501,7 +501,7 @@ namespace Gear.EditorTools.Addressables
         // =====================================================================
 
         /// <summary>迁移场景：Scenes 顶层（排除 Example 示例）→ Remote_Scenes 分组（原地标记，不复制）</summary>
-        [MenuItem("Gear/Addressables/迁移/场景（非示例 → Remote_Scenes）", false, 436)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/场景（非示例 → Remote_Scenes）", false, 436)]
         public static void MigrateScenes()
         {
             string srcRoot = GearPaths.InFramework("Scenes");
@@ -520,7 +520,7 @@ namespace Gear.EditorTools.Addressables
         }
 
         /// <summary>迁移字体：Fonts 下 TMP Font Asset（.asset）→ BuiltIn_Fonts 分组（原地标记，SDF 纹理与源字体作隐式依赖）</summary>
-        [MenuItem("Gear/Addressables/迁移/字体（TMP → BuiltIn_Fonts）", false, 437)]
+        [MenuItem("Gear/构建与发布/Addressables/迁移/字体（TMP → BuiltIn_Fonts）", false, 437)]
         public static void MigrateFonts()
         {
             string srcRoot = GearPaths.InFramework("Fonts");

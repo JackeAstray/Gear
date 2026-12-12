@@ -13,13 +13,13 @@ namespace Gear.EditorTools.Toolbox
     /// </summary>
     public sealed partial class GearToolboxWindow
     {
-        private const string MenuAddressablesEnable = "Gear/Addressables/启用 Addressables（检查安装并初始化配置）";
-        private const string MenuAddressablesDisable = "Gear/Addressables/关闭 Addressables（运行时改走 Resources）";
-        private const string MenuAddressablesEnsure = "Gear/Addressables/配置/初始化配置（分组+Label+Profile）";
-        private const string MenuAddressablesRemoteCatalog = "Gear/Addressables/配置/启用远程 Catalog";
-        private const string MenuAddressablesDelete = "Gear/Addressables/配置/删除本地 Addressables 配置";
-        private const string MenuAddressablesMigrateAll = "Gear/Addressables/迁移/一键迁移全部（UI+音频+图片）";
-        private const string MenuAddressablesBuildContent = "Gear/Addressables/构建/构建 Content（当前平台）";
+        private const string MenuAddressablesEnable = "Gear/构建与发布/Addressables/启用 Addressables（检查安装并初始化配置）";
+        private const string MenuAddressablesDisable = "Gear/构建与发布/Addressables/关闭 Addressables（运行时改走 Resources）";
+        private const string MenuAddressablesEnsure = "Gear/构建与发布/Addressables/配置/初始化配置（分组+Label+Profile）";
+        private const string MenuAddressablesRemoteCatalog = "Gear/构建与发布/Addressables/配置/启用远程 Catalog";
+        private const string MenuAddressablesDelete = "Gear/构建与发布/Addressables/配置/删除本地 Addressables 配置";
+        private const string MenuAddressablesMigrateAll = "Gear/构建与发布/Addressables/迁移/一键迁移全部（UI+音频+图片）";
+        private const string MenuAddressablesBuildContent = "Gear/构建与发布/Addressables/构建/构建 Content（当前平台）";
         private const string MenuAddressablesGroupsWindow = "Window/Asset Management/Addressables/Groups";
 
         /// <summary>Addressables 包是否安装（按类型探测，未装时相关按钮禁用而不是报错）。</summary>

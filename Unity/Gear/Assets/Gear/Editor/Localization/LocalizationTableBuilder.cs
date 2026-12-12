@@ -11,7 +11,7 @@ namespace Gear.EditorTools.Localization
     /// <summary>把旧的 LanguagesContainer 重建成按 locale 拆分的 LocalizationTable。</summary>
     public static class LocalizationTableBuilder
     {
-        [MenuItem("Gear/Localization/Rebuild Tables From LanguagesContainer")]
+        [MenuItem("Gear/内容与数据/本地化/Rebuild Tables From LanguagesContainer")]
         public static void RebuildFromLegacyContainer()
         {
             const string folder = "Assets/Gear/Resources/Localization";

@@ -31,7 +31,7 @@ namespace Gear.UI.Showcase.Editor
         private int maxTextureSize = 2048;
         private TextureImporterCompression compression = TextureImporterCompression.CompressedHQ;
 
-        [MenuItem("Gear/UI Sprite 优化器", false, 26)]
+        [MenuItem("Gear/界面/工具/Sprite 优化器", false, 26)]
         private static void Open()
         {
             GearSpriteOptimizerWindow window = GetWindow<GearSpriteOptimizerWindow>();

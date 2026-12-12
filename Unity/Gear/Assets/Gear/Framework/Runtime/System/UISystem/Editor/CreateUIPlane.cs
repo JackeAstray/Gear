@@ -36,7 +36,7 @@ namespace Gear.EditorTools
         string targetName { get; set; }
         GameObject uiObj { get; set; }
 
-        [MenuItem("Gear/内容/生成 UI 窗口", false, 304)]
+        [MenuItem("Gear/内容与数据/生成 UI 窗口", false, 304)]
         //创建UI
         public static void ShowWindow()
         {

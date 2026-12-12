@@ -23,7 +23,7 @@ namespace Gear.EditorTools
         /// <summary>
         /// 小功能窗口
         /// </summary>
-        [MenuItem("Gear/开发/小功能", false, 541)]
+        [MenuItem("Gear/开发与诊断/小功能", false, 541)]
         public static void SmallFunctionsWindow()
         {
             //version = new System.Version(PlayerSettings.bundleVersion);

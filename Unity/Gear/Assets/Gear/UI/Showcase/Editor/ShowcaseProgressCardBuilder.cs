@@ -15,7 +15,7 @@ namespace Gear.UI.Showcase.Editor
         private const string Target = "Assets/Gear/UI/Showcase/Cards/widgets/158-控件---ProgressButton.prefab";
         private const string CatalogPath = "Assets/Gear/Resources/UI/Showcase/ShowcaseCatalog.asset";
 
-        [MenuItem("Gear/UI 展厅/补 ProgressButton 展卡（一次性）", false, 130)]
+        [MenuItem("Gear/界面/展厅/维护/补 ProgressButton 展卡（一次性）", false, 930)]
         public static void Build()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(Target) == null)

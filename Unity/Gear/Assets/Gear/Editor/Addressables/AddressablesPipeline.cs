@@ -26,11 +26,11 @@ namespace Gear.EditorTools.Addressables
         private const string ResultFile = "Build/Addressables/pipeline_result.txt";
 
         /// <summary>未安装包或未启用 Addressables 时灰掉流水线菜单。</summary>
-        [MenuItem("Gear/Addressables/一键流水线（迁移+构建+上传 OSS）", true)]
+        [MenuItem("Gear/构建与发布/Addressables/一键流水线（迁移+构建+上传 OSS）", true)]
         private static bool PipelineMenuValidate() => AddressablesSetup.CanUseAddressables;
 
         /// <summary>编辑器菜单入口（目标平台 WebGL）</summary>
-        [MenuItem("Gear/Addressables/一键流水线（迁移+构建+上传 OSS）", false, 405)]
+        [MenuItem("Gear/构建与发布/Addressables/一键流水线（迁移+构建+上传 OSS）", false, 405)]
         public static void RunPipelineMenu()
         {
             RunPipeline(BuildTarget.WebGL);

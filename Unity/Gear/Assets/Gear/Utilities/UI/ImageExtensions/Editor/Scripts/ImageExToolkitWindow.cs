@@ -45,7 +45,7 @@ namespace Gear.EditorTools.ImageExtensions
         private string search = string.Empty;
         private string materialFolder = ImageExBatchingTools.DefaultMaterialFolder;
 
-        [MenuItem("Gear/ImageEx 工具台", false, 20)]
+        [MenuItem("Gear/界面/ImageEx/工具台", false, 20)]
         private static void Open()
         {
             ImageExToolkitWindow window = GetWindow<ImageExToolkitWindow>();

@@ -13,7 +13,7 @@ namespace Gear.EditorTools.ImageExtensions
     /// </summary>
     internal static class ImageExPooledTool
     {
-        [MenuItem("Gear/ImageEx 材质池/选中切 Pooled（同设置共享）", false, 20)]
+        [MenuItem("Gear/界面/ImageEx/材质池/选中切 Pooled（同设置共享）", false, 20)]
         private static void ApplyPooled()
         {
             ImageEx[] images = Selection.GetFiltered<ImageEx>(SelectionMode.Editable | SelectionMode.Deep);
@@ -38,7 +38,7 @@ namespace Gear.EditorTools.ImageExtensions
             LogResult("切 Pooled", applied, skipped);
         }
 
-        [MenuItem("Gear/ImageEx 材质池/选中还原 Dynamic", false, 21)]
+        [MenuItem("Gear/界面/ImageEx/材质池/选中还原 Dynamic", false, 21)]
         private static void ApplyDynamic()
         {
             ImageEx[] images = Selection.GetFiltered<ImageEx>(SelectionMode.Editable | SelectionMode.Deep);

@@ -13,7 +13,7 @@ namespace Gear.EditorTools.Localization
     {
         private const string Folder = "Assets/Gear/Resources/Localization";
 
-        [MenuItem("Gear/Localization/Export CSV...")]
+        [MenuItem("Gear/内容与数据/本地化/Export CSV...")]
         public static void Export()
         {
             string path = EditorUtility.SaveFilePanel("Export Localization CSV", "", "localization.csv", "csv");
@@ -54,7 +54,7 @@ namespace Gear.EditorTools.Localization
             Debug.Log("[Localization] CSV 导出完成: " + path);
         }
 
-        [MenuItem("Gear/Localization/Import CSV...")]
+        [MenuItem("Gear/内容与数据/本地化/Import CSV...")]
         public static void Import()
         {
             string path = EditorUtility.OpenFilePanel("Import Localization CSV", "", "csv");

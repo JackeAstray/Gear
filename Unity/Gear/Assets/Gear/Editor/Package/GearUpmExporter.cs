@@ -54,13 +54,13 @@ namespace Gear.EditorTools.Package
         public static string DefaultOutputRoot =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "..", DefaultOutputRelative));
 
-        [MenuItem("Gear/打包/导出 UPM 包（运行时）", false, 110)]
+        [MenuItem("Gear/构建与发布/打包/导出 UPM 包（运行时）", false, 110)]
         public static void ExportRuntimeFromMenu() => ExportWithDialog(PackageProfile.Runtime);
 
-        [MenuItem("Gear/打包/导出 UPM 包（完整）", false, 111)]
+        [MenuItem("Gear/构建与发布/打包/导出 UPM 包（完整）", false, 111)]
         public static void ExportFullFromMenu() => ExportWithDialog(PackageProfile.Full);
 
-        [MenuItem("Gear/打包/导出 UPM 包（OpenUPM 依赖）", false, 112)]
+        [MenuItem("Gear/构建与发布/打包/导出 UPM 包（OpenUPM 依赖）", false, 112)]
         public static void ExportOpenUpmFromMenu() => ExportWithDialog(PackageProfile.RuntimeOpenUpm);
 
         /// <summary>命令行入口：运行时 profile，输出到默认目录。</summary>

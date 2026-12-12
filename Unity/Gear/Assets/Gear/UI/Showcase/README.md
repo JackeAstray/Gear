@@ -37,9 +37,9 @@ Scenes/Example/UI Showcase Example.unity         ← ShowcaseUIPlane 预制体�
 
 先打开 `Assets/Gear/Scenes/Example/UI Example.unity`，再执行菜单：
 
-1. `Gear/UI 展厅/1. 重建卡预制体与目录` —— 从 `UI Example` 导出 150 张卡 + 生成 Catalog；
-2. `Gear/UI 展厅/2. 定位主窗口 prefab（直接维护）` —— 选中 `ShowcaseUIPlane.prefab`，不再生成；
-3. `Gear/UI 展厅/3. 烘焙示例场景（预制体实例）` —— 把 `ShowcaseUIPlane` 实例烘进 `UI Showcase Example`。
+1. `Gear/界面/展厅/1. 重建卡预制体与目录` —— 从 `UI Example` 导出 150 张卡 + 生成 Catalog；
+2. `Gear/界面/展厅/2. 定位主窗口 prefab（直接维护）` —— 选中 `ShowcaseUIPlane.prefab`，不再生成；
+3. `Gear/界面/展厅/3. 烘焙示例场景（预制体实例）` —— 把 `ShowcaseUIPlane` 实例烘进 `UI Showcase Example`。
 
 只改分类/跳过空页时，可调用 `ShowcaseBuilder.RebuildCatalogOnly()` 复用已有卡片预制体。
 

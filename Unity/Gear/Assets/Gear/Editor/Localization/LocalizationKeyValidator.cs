@@ -13,7 +13,7 @@ namespace Gear.EditorTools.Localization
     /// </summary>
     public static class LocalizationKeyValidator
     {
-        [MenuItem("Gear/Localization/Validate Keys")]
+        [MenuItem("Gear/内容与数据/本地化/Validate Keys")]
         public static void Validate()
         {
             var keysByLocale = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);

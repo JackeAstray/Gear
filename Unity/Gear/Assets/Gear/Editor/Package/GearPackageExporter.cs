@@ -27,7 +27,7 @@ namespace Gear.EditorTools.Package
         /// <summary>默认输出（相对项目根）</summary>
         private const string DefaultOutput = "Build/Packages/Gear.unitypackage";
 
-        [MenuItem("Gear/打包/导出 .unitypackage", false, 120)]
+        [MenuItem("Gear/构建与发布/打包/导出 .unitypackage", false, 120)]
         public static void ExportPackage()
         {
             if (!Directory.Exists(ExportRoot))

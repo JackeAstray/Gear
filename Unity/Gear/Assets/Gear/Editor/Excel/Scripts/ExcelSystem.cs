@@ -89,7 +89,7 @@ namespace Gear.EditorTools
         #endregion
 
         #region 表格 -> 脚本
-        [MenuItem("Gear/内容/表格 -> 脚本", false, 301)]
+        [MenuItem("Gear/内容与数据/表格 -> 脚本", false, 301)]
         public static void ExcelToScripts()
         {
             List<string> xlsxFiles = GetAllConfigFiles(toDirSO);
@@ -435,7 +435,7 @@ namespace Gear
         #endregion
 
         #region 表格 -> ScriptableObject
-        [MenuItem("Gear/内容/表格 -> ScriptableObject", false, 302)]
+        [MenuItem("Gear/内容与数据/表格 -> ScriptableObject", false, 302)]
         public static void ExcelToScriptableObject()
         {
             List<string> xlsxFiles = GetAllConfigFiles(toDirSO);
@@ -630,7 +630,7 @@ namespace Gear
         #endregion
 
         #region 表格 -> Json
-        [MenuItem("Gear/内容/表格 -> JSON", false, 303)]
+        [MenuItem("Gear/内容与数据/表格 -> JSON", false, 303)]
         public static void ExcelToJson()
         {
             List<string> xlsxFiles = GetAllConfigFiles(toDirSO);

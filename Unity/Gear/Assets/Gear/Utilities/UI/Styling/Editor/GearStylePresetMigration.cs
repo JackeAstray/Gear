@@ -11,7 +11,7 @@ namespace Gear.EditorTools.Styling
     /// </summary>
     public static class GearStylePresetMigration
     {
-        [MenuItem("Gear/UI 样式/从 ImageEx 主题创建预设", false, 23)]
+        [MenuItem("Gear/界面/样式/从 ImageEx 主题创建预设", false, 23)]
         private static void CreateFromSelectedTheme()
         {
             ImageExThemeAsset theme = Selection.activeObject as ImageExThemeAsset;

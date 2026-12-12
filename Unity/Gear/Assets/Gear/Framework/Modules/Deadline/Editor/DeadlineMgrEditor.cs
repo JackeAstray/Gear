@@ -32,7 +32,7 @@ namespace Gear.EditorTools
             }
         }
 
-        [MenuItem("Gear/开发/清除截止日期数据", false, 540)]
+        [MenuItem("Gear/开发与诊断/清除截止日期数据", false, 540)]
         private static void ClearDeadlineDataMenu()
         {
             if (EditorUtility.DisplayDialog(

@@ -29,7 +29,7 @@ namespace Gear.UI.Showcase.Editor
         private Vector2 scroll;
         private bool parentToSelection = true;
 
-        [MenuItem("Gear/UI 控件目录", false, 24)]
+        [MenuItem("Gear/界面/控件目录", false, 24)]
         private static void Open()
         {
             GearUICatalogWindow window = GetWindow<GearUICatalogWindow>();

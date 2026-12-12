@@ -18,7 +18,7 @@ namespace Gear.EditorTools.Styling
         private readonly List<GearStylePreset> presets = new List<GearStylePreset>();
         private Vector2 scroll;
 
-        [MenuItem("Gear/UI 样式浏览器", false, 22)]
+        [MenuItem("Gear/界面/样式/样式浏览器", false, 22)]
         private static void Open()
         {
             GearStyleBrowserWindow window = GetWindow<GearStyleBrowserWindow>();
@@ -57,7 +57,7 @@ namespace Gear.EditorTools.Styling
 
             if (presets.Count == 0)
             {
-                EditorGUILayout.HelpBox("工程里还没有 GearStylePreset。\n在 ImageEx 主题上右键，或用菜单 Gear/UI 样式/从 ImageEx 主题创建预设。",
+                EditorGUILayout.HelpBox("工程里还没有 GearStylePreset。\n在 ImageEx 主题上右键，或用菜单 Gear/界面/样式/从 ImageEx 主题创建预设。",
                     MessageType.Warning);
                 EditorGUILayout.EndScrollView();
                 return;

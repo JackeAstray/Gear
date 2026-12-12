@@ -29,7 +29,7 @@ namespace Gear.UI.Showcase.Editor
         private string root = DefaultRoot;
         private Vector2 scroll;
 
-        [MenuItem("Gear/UI 图标浏览器", false, 25)]
+        [MenuItem("Gear/界面/工具/图标浏览器", false, 25)]
         private static void Open()
         {
             GearSpriteBrowserWindow window = GetWindow<GearSpriteBrowserWindow>();

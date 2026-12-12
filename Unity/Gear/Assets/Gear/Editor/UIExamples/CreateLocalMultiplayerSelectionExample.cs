@@ -44,7 +44,7 @@ namespace Gear.EditorTools
             public int[] nextLevelByOption;
         }
 
-        [MenuItem("Gear/内容/生成示例场景", false, 305)]
+        [MenuItem("Gear/内容与数据/生成示例场景", false, 305)]
         public static void Create()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

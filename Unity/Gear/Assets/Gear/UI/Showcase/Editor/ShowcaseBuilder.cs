@@ -102,7 +102,7 @@ namespace Gear.UI.Showcase.Editor
             },
         };
 
-        [MenuItem("Gear/UI 展厅/全部重建（卡 + 目录 + 场景）", false, 100)]
+        [MenuItem("Gear/界面/展厅/全部重建（卡 + 目录 + 场景）", false, 100)]
         public static void RebuildAll()
         {
             BuildCatalogAndCards();
@@ -110,7 +110,7 @@ namespace Gear.UI.Showcase.Editor
             Debug.Log("[ShowcaseBuilder] 全部重建完成（窗口 prefab 不参与生成）");
         }
 
-        [MenuItem("Gear/UI 展厅/1. 重建卡预制体与目录", false, 110)]
+        [MenuItem("Gear/界面/展厅/1. 重建卡预制体与目录", false, 110)]
         public static void BuildCatalogAndCards()
         {
             BuildCatalog(true);
@@ -232,7 +232,7 @@ namespace Gear.UI.Showcase.Editor
             return preserved;
         }
 
-        [MenuItem("Gear/UI 展厅/2. 定位主窗口 prefab（直接维护）", false, 111)]
+        [MenuItem("Gear/界面/展厅/2. 定位主窗口 prefab（直接维护）", false, 111)]
         public static void SelectWindowPrefab()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WindowRoot + "/ShowcaseUIPlane.prefab");
@@ -241,7 +241,7 @@ namespace Gear.UI.Showcase.Editor
             Debug.Log("[ShowcaseBuilder] 窗口 prefab 已改为直接维护，生成器不会覆盖: " + WindowRoot);
         }
 
-        [MenuItem("Gear/UI 展厅/3. 烘焙示例场景（预制体实例）", false, 112)]
+        [MenuItem("Gear/界面/展厅/3. 烘焙示例场景（预制体实例）", false, 112)]
         public static void BuildExampleScene()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

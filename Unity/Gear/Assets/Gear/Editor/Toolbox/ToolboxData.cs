@@ -272,7 +272,7 @@ namespace Gear.EditorTools.Toolbox
                 ok ? "定位" : "补齐配置…",
                 ok
                     ? (Action)(() => SelectAsset(addressablesSettingsPath))
-                    : () => ExecuteMenu("Gear/Addressables/配置/初始化配置（分组+Label+Profile）",
+                    : () => ExecuteMenu("Gear/构建与发布/Addressables/配置/初始化配置（分组+Label+Profile）",
                         "初始化 Addressables 配置？",
                         "此操作会在项目中创建或补齐 Settings、分组、Label 和 Profile。")));
         }

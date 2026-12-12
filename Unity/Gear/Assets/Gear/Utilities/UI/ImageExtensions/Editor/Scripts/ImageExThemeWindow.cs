@@ -20,7 +20,7 @@ namespace Gear.EditorTools.ImageExtensions
         private readonly List<ImageExThemeAsset> themes = new List<ImageExThemeAsset>();
         private Vector2 scroll;
 
-        [MenuItem("Gear/ImageEx 主题", false, 21)]
+        [MenuItem("Gear/界面/ImageEx/主题", false, 21)]
         private static void Open()
         {
             ImageExThemeWindow window = GetWindow<ImageExThemeWindow>();

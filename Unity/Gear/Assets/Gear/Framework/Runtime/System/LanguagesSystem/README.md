@@ -46,4 +46,4 @@ text.SetNumber(100001); // legacy
   `Resources/Localization/Assets/{locale}/{key}`.
 - `LocalizationAssetLoader.LoadAsync<T>` uses Addressables when available, then falls back to Resources.
 - `GearRTLMirror` mirrors a layout for RTL locales and unmirrors TMP text.
-- `Gear/Localization/Export CSV...` / `Import CSV...` provide the translation workflow.
+- `Gear/内容与数据/本地化/Export CSV...` / `Import CSV...` provide the translation workflow.

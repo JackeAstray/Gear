@@ -188,7 +188,7 @@ namespace Gear.UI.Showcase
             ImageExThemeAsset dark = GearThemeRegistry.LoadDark();
             if (light == null || dark == null)
             {
-                GearToast.Show("主题资产缺失：先运行 Gear/UI 展厅/生成窗口预制体", "UI 展厅", GearToastKind.Warning);
+                GearToast.Show("主题资产缺失：先运行 Gear/界面/展厅/全部重建（卡 + 目录 + 场景）", "UI 展厅", GearToastKind.Warning);
                 return;
             }
 
@@ -572,9 +572,9 @@ namespace Gear.UI.Showcase
         {
             if (emptyState != null) emptyState.SetActive(true);
             if (emptyLabel != null)
-                emptyLabel.text = "目录缺失：先运行 Gear/UI 展厅/1. 重建卡预制体与目录";
+                emptyLabel.text = "目录缺失：先运行 Gear/界面/展厅/1. 重建卡预制体与目录";
             if (pageLabel != null) pageLabel.text = "目录缺失";
-            if (countLabel != null) countLabel.text = "先运行 Gear/UI 展厅/1. 重建卡预制体与目录";
+            if (countLabel != null) countLabel.text = "先运行 Gear/界面/展厅/1. 重建卡预制体与目录";
             if (prevButton != null) prevButton.interactable = false;
             if (nextButton != null) nextButton.interactable = false;
         }
