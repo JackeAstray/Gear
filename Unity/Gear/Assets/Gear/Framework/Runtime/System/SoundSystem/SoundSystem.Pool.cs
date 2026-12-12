@@ -123,7 +123,11 @@ namespace Gear.Framework.Runtime.Sound
                         obj.transform.SetParent(sfxRoot.transform);
                         obj.SetActive(false);
                     },
-                    actionOnDestroy: (obj) => GameObject.Destroy(obj),
+                    actionOnDestroy: (obj) =>
+                    {
+                        if (Application.isPlaying) UnityEngine.Object.Destroy(obj);
+                        else UnityEngine.Object.DestroyImmediate(obj);
+                    },
                     collectionCheck: true, // 安全检查，防止对象被重复释放
                     defaultCapacity: size,
                     maxSize: maxSize > 0 ? maxSize : size * 2

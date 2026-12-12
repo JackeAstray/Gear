@@ -147,6 +147,13 @@ namespace Gear.Framework.Runtime.Sound
         #endregion
 
         // 确保 AudioSource 存在（如果被销毁则重建）
+        private static void DestroyRuntimeObject(UnityEngine.Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(obj);
+            else UnityEngine.Object.DestroyImmediate(obj);
+        }
+
         private void EnsureAudioSource()
         {
             if (source != null)
@@ -418,13 +425,13 @@ namespace Gear.Framework.Runtime.Sound
             // 销毁音频根节点
             if (musicRoot != null)
             {
-                UnityEngine.Object.Destroy(musicRoot);
+                DestroyRuntimeObject(musicRoot);
                 musicRoot = null;
                 source = null;
             }
             if (sfxRoot != null)
             {
-                UnityEngine.Object.Destroy(sfxRoot);
+                DestroyRuntimeObject(sfxRoot);
                 sfxRoot = null;
             }
         }
