@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d050be7228205494cb9a5334873317c8, type: 3}
+  m_Name: en-US
+  m_EditorClassIdentifier: Gear.Framework.Runtime::Gear.Framework.Runtime.Languages.LocalizationTable
+  locale: en-us
+  entries:
+  - key: 100001
+    text: Start Game
+  - key: 100002
+    text: Options
+  - key: 100003
+    text: Exit Game
+  - key: 100004
+    text: Version Number
+  - key: 100005
+    text: Full Screen
+  - key: 100006
+    text: Screen Resolution
+  - key: 100007
+    text: Language Switch
+  - key: 100008
+    text: Background Music
+  - key: 100009
+    text: Background Music Volume
+  - key: 100010
+    text: Sound Effect
+  - key: 100011
+    text: Sound Effect Volume
+  - key: 100012
+    text: ON
+  - key: 100013
+    text: OFF
+  - key: 100014
+    text: Up
+  - key: 100015
+    text: Down
+  - key: 100016
+    text: Left
+  - key: 100017
+    text: Right
+  - key: 100018
+    text: Return
+  - key: 100019
+    text: Confirm
+  - key: 100020
+    text: Select
+  - key: 100021
+    text: Switch
+  - key: 100022
+    text: Cancel
+  - key: 100023
+    text: Open Console

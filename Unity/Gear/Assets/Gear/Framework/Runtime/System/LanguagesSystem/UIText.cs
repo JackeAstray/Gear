@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using R3;
 using System;
 using System.Collections.Generic;
@@ -16,8 +16,10 @@ namespace Gear.Framework.Runtime.Languages
     /// </summary>
     public class UIText : MonoBehaviour
     {
-        // 语言文本ID
+        // 旧版数字 ID；保留兼容
         [SerializeField] private int number;
+        // 新字符串 Key；为空时回退 number
+        [SerializeField] private string key = string.Empty;
 
         private TMP_Text tmpTextComponent;
         private Text textComponent;
@@ -74,15 +76,15 @@ namespace Gear.Framework.Runtime.Languages
             // 语言系统 Clear() 后 CurrentLanguage 为 null（未重新 Init）：保持“未完成”状态，
             // 等待 OnLanguageReady（语言系统重新 Init 广播）或引擎再次初始化广播时重试。
             // 注意：isInitFinished 必须保持 false，否则重建后永不重订阅。
-            var currentLanguage = LanguagesSystem.GetOrInstance().CurrentLanguage;
-            if (currentLanguage == null)
+            var currentLocale = LanguagesSystem.GetOrInstance().CurrentLocale;
+            if (currentLocale == null)
             {
-                Log.Warning("UIText: LanguagesSystem 已清理（CurrentLanguage 为 null），等待其重新初始化");
+                Log.Warning("UIText: LanguagesSystem 已清理（CurrentLocale 为 null），等待其重新初始化");
                 return;
             }
 
             isInitFinished = true;
-            BindLanguage(currentLanguage);
+            BindLanguage(currentLocale);
 
             // 初始化完成后释放 initSubscription（仅需一次）
             initSubscription?.Dispose();
@@ -95,17 +97,17 @@ namespace Gear.Framework.Runtime.Languages
         /// </summary>
         private void OnLanguageReady()
         {
-            var currentLanguage = LanguagesSystem.GetOrInstance().CurrentLanguage;
-            if (currentLanguage == null) return;
+            var currentLocale = LanguagesSystem.GetOrInstance().CurrentLocale;
+            if (currentLocale == null) return;
             isInitFinished = true;
-            BindLanguage(currentLanguage);
+            BindLanguage(currentLocale);
         }
 
-        /// <summary>绑定语言订阅并首次更新文本（重复调用安全：旧订阅先 Dispose）</summary>
-        private void BindLanguage(ReactiveProperty<Multilingual> currentLanguage)
+        /// <summary>绑定 locale 订阅并首次更新文本（重复调用安全：旧订阅先 Dispose）</summary>
+        private void BindLanguage(ReactiveProperty<string> currentLocale)
         {
             languageSubscription?.Dispose();
-            languageSubscription = currentLanguage.Subscribe(_ => GetTextLanguage());
+            languageSubscription = currentLocale.Subscribe(_ => GetTextLanguage());
             GetTextLanguage();
         }
 
@@ -130,17 +132,26 @@ namespace Gear.Framework.Runtime.Languages
             GetTextLanguage();
         }
 
+        /// <summary>设置字符串 Key；Key 优先于旧 number。</summary>
+        public void SetKey(string key)
+        {
+            this.key = string.IsNullOrEmpty(key) ? string.Empty : key;
+            GetTextLanguage();
+        }
+
+        public string Key => key;
+
         /// <summary>
         /// 获取当前语言的文本
         /// </summary>
         public void GetTextLanguage()
         {
-            if (LanguagesSystem.GetOrInstance() == null)
-            {
-                return;
-            }
+            var languages = LanguagesSystem.GetOrInstance();
+            if (languages == null) return;
 
-            string value = LanguagesSystem.GetOrInstance().GetTextById(number);
+            string value = string.IsNullOrEmpty(key)
+                ? languages.GetTextById(number)
+                : languages.GetText(key);
 
             if (!string.IsNullOrEmpty(value))
             {

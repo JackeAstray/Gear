@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using Gear.Base;
 using Gear.Utilities;
 using Gear.Framework.Runtime.Languages;
@@ -25,8 +25,10 @@ namespace Gear.Framework.Runtime
             public bool vsync = true;
             // 帧率
             public int framerate = 60;
-            // 多语言支持
+            // 旧版枚举，保留序列化兼容
             public Multilingual language = Multilingual.ZH_CN;
+            // 新 locale（zh-CN / en-US / ...）；新增语言不需要改 enum
+            public string locale = "zh-CN";
             // 图形质量：0 低 / 1 中 / 2 高（仅桌面/主机应用；移动端与 WebGL 交给项目 m_PerPlatformDefaultQuality）
             public int graphicsQuality = 2;
             // 亮度
@@ -475,8 +477,41 @@ namespace Gear.Framework.Runtime
         public static void SetLanguage(Multilingual language)
         {
             currentOption.language = language;
-            LanguagesSystem.GetOrInstance().SetMultilingual(language);
+            currentOption.locale = LocaleFrom(language);
+            LanguagesSystem.GetOrInstance().SetLocale(currentOption.locale);
             SaveOptions();
+        }
+
+        /// <summary>按 locale code 设置语言；新语言不需要扩展 Multilingual。</summary>
+        public static void SetLocale(string locale)
+        {
+            if (string.IsNullOrEmpty(locale)) return;
+            currentOption.locale = locale;
+            currentOption.language = LanguageFrom(locale);
+            LanguagesSystem.GetOrInstance().SetLocale(locale);
+            SaveOptions();
+        }
+
+        private static string LocaleFrom(Multilingual language)
+        {
+            switch (language)
+            {
+                case Multilingual.EN_US: return "en-US";
+                case Multilingual.RU_RU: return "ru-RU";
+                case Multilingual.JA_JP: return "ja-JP";
+                default: return "zh-CN";
+            }
+        }
+
+        private static Multilingual LanguageFrom(string locale)
+        {
+            switch ((locale ?? string.Empty).Replace('_', '-').ToLowerInvariant())
+            {
+                case "en-us": return Multilingual.EN_US;
+                case "ru-ru": return Multilingual.RU_RU;
+                case "ja-jp": return Multilingual.JA_JP;
+                default: return Multilingual.ZH_CN;
+            }
         }
         #endregion
     }

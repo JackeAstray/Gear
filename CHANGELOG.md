@@ -14,6 +14,9 @@
 
 ### Changed
 
+- **多语言重设计**：新增按 locale 拆分的 `LocalizationTable` 与 `LocalizationDatabase`，支持字符串 Key、
+  fallback 链和新增语言无需改 enum；`LanguagesSystem` 保留旧 int ID/`LanguagesContainer` 兼容，
+  `UIText` 支持 `SetKey`，`GameOption` 增加 `locale` 字段；补充 localization 数据层测试。
 - **TreeView 重设计**：删除旧 `TreeView` / `TreeViewData` / `TreeViewNode`、旧 prefab 与
   `TreeView Example` 场景；新增数据驱动的 `GearTreeView` / `GearTreeNode` / `GearTreeRow`，
   展开/选中状态与业务数据分离，行模板改为可编辑的 `GearTreeRow.prefab` 并池化复用，

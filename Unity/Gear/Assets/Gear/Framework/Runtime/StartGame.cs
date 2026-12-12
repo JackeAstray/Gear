@@ -110,7 +110,7 @@ namespace Gear.Framework.Runtime
             // 应用玩家保存的语言设置：此前全项目无 SetMultilingual 调用点，
             // GameOption.language 加载后从不生效，玩家所选语言重启即回 ZH_CN
             // （引擎已启动且模块已注册，按契约用 Modules.Get；取不到会抛异常并列出已注册模块）
-            Modules.Get<LanguagesSystem>().SetMultilingual(GameOption.CurrentOption.language);
+            Modules.Get<LanguagesSystem>().SetLocale(GameOption.CurrentOption.locale);
 
             // 测试/调试场景：跳过自动场景跳转，保留当前场景用于调试
             if (Bootstrap.IsTestScene)
