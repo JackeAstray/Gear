@@ -1,5 +1,7 @@
-﻿using Gear.Common;
+using System.Collections.Generic;
+using Gear.Common;
 using Gear.Framework.Runtime;
+using Gear.Framework.Runtime.Languages;
 using Gear.Framework.Runtime.UIInput;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +37,7 @@ namespace Gear.UI.Select
         [Header("语言")]
         [SerializeField] private string[] languageNames = { "中文", "English", "Русский", "日本語" };
 
+        private readonly List<string> languageLocales = new List<string>();
         private int currentRow;
         private bool registered;
         private bool bindRequested;
@@ -304,8 +307,16 @@ namespace Gear.UI.Select
 
         private void ApplyLanguage(int index)
         {
-            if (languageNames == null || index < 0 || index >= languageNames.Length) return;
+            if (index < 0) return;
 
+            if (languageLocales.Count > 0)
+            {
+                if (index < languageLocales.Count)
+                    GameOption.SetLocale(languageLocales[index]);
+                return;
+            }
+
+            if (languageNames == null || index >= languageNames.Length) return;
             GameOption.SetLanguage((Multilingual)index);
         }
 
@@ -333,11 +344,33 @@ namespace Gear.UI.Select
                 fullscreenToggle.isOn = option.fullscreen;
             }
 
-            if (languageDropdown != null && languageDropdown.options.Count > 0)
+            if (languageDropdown != null)
             {
-                int language = (int)option.language;
-                languageDropdown.SetValueWithoutNotify(
-                    Mathf.Clamp(language, 0, languageDropdown.options.Count - 1));
+                var system = LanguagesSystem.GetOrInstance();
+                var supported = system != null ? system.GetSupportedLocales() : new List<string>();
+                languageLocales.Clear();
+                var names = new List<string>();
+
+                for (int i = 0; i < supported.Count; i++)
+                {
+                    languageLocales.Add(supported[i]);
+                    names.Add(system.GetLocaleDisplayName(supported[i]));
+                }
+
+                if (languageLocales.Count == 0 && languageNames != null)
+                {
+                    // 没有表时保留旧 enum 下拉，但不要写入 locale 列表，
+                    // ApplyLanguage 会回退到 SetLanguage((Multilingual)index)。
+                    for (int i = 0; i < languageNames.Length; i++) names.Add(languageNames[i]);
+                }
+
+                languageDropdown.ClearOptions();
+                languageDropdown.AddOptions(names);
+
+                int selected = languageLocales.IndexOf(option.locale);
+                if (selected < 0) selected = (int)option.language;
+                if (names.Count > 0) selected = Mathf.Clamp(selected, 0, names.Count - 1);
+                languageDropdown.SetValueWithoutNotify(selected);
                 languageDropdown.RefreshShownValue();
             }
 

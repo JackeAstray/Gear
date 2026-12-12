@@ -8,31 +8,36 @@ using UnityEngine.UI;
 namespace Gear.Framework.Runtime.Languages
 {
     /// <summary>
-    /// UI 多语言图片组件 —— 按当前语言切换 Sprite（配 Image 组件）。
-    /// 与 UIText 相同的事件驱动模式：订阅语言系统 OnReady（稳定源）与 CurrentLanguage，
-    /// 覆盖“引擎运行中语言系统 Clear→Init，旧订阅失效”的重订阅场景。
-    /// 语言缺失时回退中文，再回退保持当前图片不变。
+    /// UI 多语言图片组件：优先按 assetKey + locale 从 Resources/Localization/Assets 加载，
+    /// 旧 sprites 列表保留为迁移兜底。
     /// </summary>
     public class UISprite : MonoBehaviour
     {
         [Serializable]
         public class LanguageSpriteEntry
         {
-            [Tooltip("语言")]
+            [Tooltip("旧版语言")]
             public Multilingual language;
             [Tooltip("该语言对应的图片")]
             public Sprite sprite;
         }
 
         [SerializeField]
-        [Tooltip("各语言的图片映射（缺失语言回退中文）")]
+        [Tooltip("各语言的图片映射（旧资源兼容；assetKey 非空时忽略）")]
         private List<LanguageSpriteEntry> sprites = new List<LanguageSpriteEntry>();
+
+        [SerializeField]
+        [Tooltip("资源 Key；按 Resources/Localization/Assets/{locale}/{key} 查找")]
+        private string assetKey = string.Empty;
 
         private Image image;
         private IDisposable languageSubscription;
         private IDisposable readySubscription;
+        private readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
 
-        void Start()
+        public string AssetKey => assetKey;
+
+        private void Start()
         {
             image = GetComponent<Image>();
             if (image == null)
@@ -41,54 +46,73 @@ namespace Gear.Framework.Runtime.Languages
                 return;
             }
 
-            // 语言系统就绪订阅（OnReady 是稳定实例 Subject，Clear 不销毁）：
-            // 覆盖“引擎运行中语言系统 Clear→Init，旧 CurrentLanguage 订阅已失效”的场景
             readySubscription = LanguagesSystem.GetOrInstance().OnReady.Subscribe(_ => OnLanguageReady());
 
-            if (LanguagesSystem.GetOrInstance().CurrentLanguage != null)
-            {
-                BindLanguage(LanguagesSystem.GetOrInstance().CurrentLanguage);
-            }
+            var currentLocale = LanguagesSystem.GetOrInstance().CurrentLocale;
+            if (currentLocale != null) BindLanguage(currentLocale);
         }
 
-        /// <summary>语言系统重新就绪：重绑最新 CurrentLanguage 并刷新图片</summary>
-        private void OnLanguageReady()
+        public void SetKey(string key)
         {
-            var currentLanguage = LanguagesSystem.GetOrInstance().CurrentLanguage;
-            if (currentLanguage == null) return;
-            BindLanguage(currentLanguage);
-        }
-
-        /// <summary>绑定语言订阅并立即刷新（重复调用安全：旧订阅先 Dispose）</summary>
-        private void BindLanguage(ReactiveProperty<Multilingual> currentLanguage)
-        {
-            languageSubscription?.Dispose();
-            languageSubscription = currentLanguage.Subscribe(_ => ApplyLanguage());
+            assetKey = string.IsNullOrEmpty(key) ? string.Empty : key;
+            cache.Clear();
             ApplyLanguage();
         }
 
-        /// <summary>按当前语言查找并应用图片</summary>
+        private void OnLanguageReady()
+        {
+            var currentLocale = LanguagesSystem.GetOrInstance().CurrentLocale;
+            if (currentLocale == null) return;
+            BindLanguage(currentLocale);
+        }
+
+        private void BindLanguage(ReactiveProperty<string> currentLocale)
+        {
+            languageSubscription?.Dispose();
+            languageSubscription = currentLocale.Subscribe(_ => ApplyLanguage());
+            ApplyLanguage();
+        }
+
         private void ApplyLanguage()
         {
             if (image == null) return;
-            var currentLanguage = LanguagesSystem.GetOrInstance().CurrentLanguage;
-            if (currentLanguage == null) return;
+            var system = LanguagesSystem.GetOrInstance();
+            if (system == null) return;
 
-            var target = FindSprite(currentLanguage.Value);
-            if (target != null)
+            Sprite target = null;
+            if (!string.IsNullOrEmpty(assetKey))
             {
-                image.sprite = target;
+                target = LoadForLocale(system.Locale);
+                if (target == null)
+                    target = LoadForLocale(system.FallbackLocale);
             }
+
+            // 旧 sprites 列表只在没有 assetKey 或新资源缺失时兜底。
+            if (target == null && (string.IsNullOrEmpty(assetKey) || sprites.Count > 0))
+                target = FindSprite(system.multilingual);
+
+            if (target != null) image.sprite = target;
         }
 
-        /// <summary>查找指定语言图片（缺失回退中文，再回退 null 保持当前不变）</summary>
+        private Sprite LoadForLocale(string locale)
+        {
+            string normalized = LocalizationDatabase.NormalizeLocale(locale);
+            if (string.IsNullOrEmpty(normalized)) return null;
+            string cacheKey = normalized + "/" + assetKey;
+            if (cache.TryGetValue(cacheKey, out Sprite cached)) return cached;
+
+            string path = "Localization/Assets/" + normalized + "/" + assetKey;
+            Sprite sprite = UnityEngine.Resources.Load<Sprite>(path);
+            cache[cacheKey] = sprite;
+            return sprite;
+        }
+
         private Sprite FindSprite(Multilingual language)
         {
             for (int i = 0; i < sprites.Count; i++)
             {
                 if (sprites[i].language == language && sprites[i].sprite != null) return sprites[i].sprite;
             }
-            // 语言回退：缺失时回退中文
             for (int i = 0; i < sprites.Count; i++)
             {
                 if (sprites[i].language == Multilingual.ZH_CN && sprites[i].sprite != null) return sprites[i].sprite;
@@ -102,6 +126,7 @@ namespace Gear.Framework.Runtime.Languages
             languageSubscription = null;
             readySubscription?.Dispose();
             readySubscription = null;
+            cache.Clear();
         }
     }
 }

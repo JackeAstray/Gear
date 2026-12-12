@@ -40,6 +40,36 @@ namespace Gear.Framework.Runtime.Languages
         public string FallbackLocale { get; set; } = "zh-CN";
         public IReadOnlyCollection<string> SupportedLocales => database.Locales;
 
+        /// <summary>排序后的 locale 列表，供设置面板动态生成下拉选项。</summary>
+        public List<string> GetSupportedLocales()
+        {
+            var result = new List<string>(database.Locales.Count);
+            foreach (string locale in database.Locales) result.Add(locale);
+            result.Sort(StringComparer.OrdinalIgnoreCase);
+            return result;
+        }
+
+        public string GetLocaleDisplayName(string locale)
+        {
+            string normalized = LocalizationDatabase.NormalizeLocale(locale);
+            switch (normalized)
+            {
+                case "zh-cn": return "中文";
+                case "en-us": return "English";
+                case "ru-ru": return "Русский";
+                case "ja-jp": return "日本語";
+            }
+
+            try
+            {
+                return CultureInfo.GetCultureInfo(normalized).NativeName;
+            }
+            catch (CultureNotFoundException)
+            {
+                return normalized;
+            }
+        }
+
         public Multilingual multilingual
         {
             get => ToMultilingual(Locale);
