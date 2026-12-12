@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
+using Gear.Utilities.UI.ImageExtensions;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -472,8 +473,9 @@ namespace Gear.Utilities.UI.Widgets
                 if (label != null)
                 {
                     label.text = day.Day.ToString();
-                    // 前后月的补位日期必须变淡，否则和本月日期看起来完全一样。
-                    label.color = day.InMonth || day.IsToday || day.IsSelected
+                    // dark 下所有日期统一纯白；light 下只弱化前后月补位日期。
+                    bool darkTheme = GearThemeRegistry.Current == GearThemeRegistry.LoadDark();
+                    label.color = darkTheme || day.InMonth || day.IsToday || day.IsSelected
                         ? Color.white
                         : new Color(1f, 1f, 1f, 0.35f);
                 }
