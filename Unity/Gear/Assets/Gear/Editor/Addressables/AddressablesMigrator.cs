@@ -390,7 +390,7 @@ namespace Gear.EditorTools.Addressables
         [MenuItem("Gear/构建与发布/Addressables/迁移/配置（ScriptableObjects → BuiltIn_Config）", false, 434)]
         public static void MigrateConfig()
         {
-            // 配置资产（GameConfig / LanguagesContainer / SoundConfigContainer）只引用共享脚本，
+            // 配置资产（GameConfig / SoundConfigContainer）只引用共享脚本，
             // 无 Resources 内资产依赖，走叶子迁移即可（无需 GUID 重映射）。
             MigrateLeafAssets(
                 srcRoot: GearPaths.InFramework("Resources/ScriptableObjects"),

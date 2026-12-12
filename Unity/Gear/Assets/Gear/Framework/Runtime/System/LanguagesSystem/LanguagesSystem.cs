@@ -91,9 +91,8 @@ namespace Gear.Framework.Runtime.Languages
         public Observable<Unit> OnReady => onReadySubject;
 
         private LocalizationDatabase database = new LocalizationDatabase();
-        private LanguagesContainer legacyContainer;
         private readonly HashSet<int> missingKeysReported = new HashSet<int>();
-        private bool containerEmptyReported;
+        private bool tablesEmptyReported;
 
         public UniTask Init()
         {
@@ -101,19 +100,13 @@ namespace Gear.Framework.Runtime.Languages
             CurrentLanguage ??= new ReactiveProperty<Multilingual>(Multilingual.ZH_CN);
             CurrentLocale ??= new ReactiveProperty<string>("zh-CN");
             missingKeysReported.Clear();
-            containerEmptyReported = false;
+            tablesEmptyReported = false;
 
             database = new LocalizationDatabase();
             LocalizationTable[] tables = UnityEngine.Resources.LoadAll<LocalizationTable>("Localization");
             for (int i = 0; i < tables.Length; i++)
             {
                 if (tables[i] != null) database.SetTable(tables[i]);
-            }
-
-            if (database.Locales.Count == 0)
-            {
-                LoadLegacyContainer();
-                BuildLegacyTables();
             }
 
             string requested = LocalizationDatabase.NormalizeLocale(Locale);
@@ -133,7 +126,7 @@ namespace Gear.Framework.Runtime.Languages
 
             if (database.Locales.Count == 0)
             {
-                Log.Error("LanguagesSystem: 没有可用的 LocalizationTable / LanguagesContainer");
+                Log.Error("LanguagesSystem: 没有可用的 LocalizationTable");
             }
 
             CurrentLocale.Value = requested;
@@ -154,48 +147,6 @@ namespace Gear.Framework.Runtime.Languages
             return UniTask.CompletedTask;
         }
 
-        private void LoadLegacyContainer()
-        {
-            try
-            {
-                legacyContainer = Modules.Get<ResourcesSystem>().Load<LanguagesContainer>(
-                    "ScriptableObjects/LanguagesContainer");
-            }
-            catch (Exception ex)
-            {
-                Log.Warning("LanguagesSystem: 旧 LanguagesContainer 加载失败，忽略: {0}", ex.Message);
-            }
-        }
-
-        private void BuildLegacyTables()
-        {
-            if (legacyContainer == null || legacyContainer.configs == null) return;
-
-            BuildLegacyTable("zh-CN", config => config.ZH_CN);
-            BuildLegacyTable("en-US", config => config.EN_US);
-            BuildLegacyTable("ru-RU", config => config.RU_RU);
-            BuildLegacyTable("ja-JP", config => config.JA_JP);
-        }
-
-        private void BuildLegacyTable(string locale, Func<LanguagesConfig, string> selector)
-        {
-            var table = ScriptableObject.CreateInstance<LocalizationTable>();
-            table.name = "Legacy_" + locale;
-            var entries = new List<LocalizationEntry>();
-            for (int i = 0; i < legacyContainer.configs.Count; i++)
-            {
-                LanguagesConfig config = legacyContainer.configs[i];
-                if (config == null) continue;
-                entries.Add(new LocalizationEntry
-                {
-                    key = config.Number.ToString(CultureInfo.InvariantCulture),
-                    text = selector(config) ?? string.Empty,
-                });
-            }
-            table.SetEntries(locale, entries);
-            database.SetTable(table);
-        }
-
         public void Clear()
         {
             Log.Debug("LanguagesSystem 清除数据");
@@ -205,7 +156,6 @@ namespace Gear.Framework.Runtime.Languages
             CurrentLocale = null;
             IsInited = false;
             initProgress = 0;
-            legacyContainer = null;
             database = new LocalizationDatabase();
         }
 
@@ -319,10 +269,10 @@ namespace Gear.Framework.Runtime.Languages
             string value = GetText(key);
             if (string.IsNullOrEmpty(value) && missingKeysReported.Add(number))
             {
-                if (database.Locales.Count == 0 && !containerEmptyReported)
+                if (database.Locales.Count == 0 && !tablesEmptyReported)
                 {
-                    containerEmptyReported = true;
-                    Log.Error("LanguagesContainer / LocalizationTable 为空");
+                    tablesEmptyReported = true;
+                    Log.Error("LocalizationTable 为空");
                 }
                 else
                 {

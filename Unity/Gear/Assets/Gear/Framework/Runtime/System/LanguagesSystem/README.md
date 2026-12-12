@@ -38,7 +38,6 @@ text.SetKey("ui.start_game");
 text.SetNumber(100001); // legacy
 ```
 
-`LanguagesContainer` is kept only as a migration fallback when no `LocalizationTable` exists.
 
 ## Assets and workflow
 

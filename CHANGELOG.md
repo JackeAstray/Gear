@@ -58,6 +58,9 @@
   AVAudioSession 蓝牙路由原生探测插件，蓝牙模式自动采用较大 DSP buffer；修正 EditMode 下池对象
   销毁方式，并补充 SoundSystem Init/池创建/StopSfx 集成测试；新增可选距离优先级与遮挡优先级扣减；
   SFX 生命周期/淘汰增加 ProfilerMarker，调试窗口增加距离优先级微基准。
+- **本地化旧链路移除**：删除 `LanguagesConfig.xlsx`、`LanguagesConfig`/`LanguagesContainer` 生成类与资产、
+  `LanguagesContainer` 运行时 fallback，以及 `LocalizationTableBuilder` 旧容器转换；`LocalizationTable`
+  成为唯一语言数据源，Excel 工具继续保留给 `SoundConfig` 和通用表。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
