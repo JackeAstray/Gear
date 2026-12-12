@@ -18,6 +18,9 @@ namespace Gear.Utilities.UI.TreeView
         [SerializeField] private TextMeshProUGUI label;
         [SerializeField] private TextMeshProUGUI chevron;
         [SerializeField] private Button expandButton;
+        [SerializeField] private RectTransform arrowTransform;
+        [SerializeField] private float collapsedAngle = 0f;
+        [SerializeField] private float expandedAngle = -90f;
         [SerializeField] private RectTransform indent;
         [SerializeField] private LayoutElement indentLayout;
         [SerializeField] private ImageEx icon;
@@ -67,6 +70,8 @@ namespace Gear.Utilities.UI.TreeView
                 Transform expand = transform.Find("Expand");
                 if (expand != null) expandButton = expand.GetComponent<Button>();
             }
+            if (arrowTransform == null && expandButton != null)
+                arrowTransform = expandButton.transform.Find("Arrow") as RectTransform;
             if (chevron == null && expandButton != null)
                 chevron = expandButton.transform.Find("Arrow")?.GetComponent<TextMeshProUGUI>();
             if (label == null) label = transform.Find("Label")?.GetComponent<TextMeshProUGUI>();
@@ -158,6 +163,10 @@ namespace Gear.Utilities.UI.TreeView
                 indentLayout.preferredWidth = Mathf.Max(0, depth) * indentStep;
             if (label != null) label.text = node.Label;
             if (chevron != null) chevron.text = isExpanded ? "\u25BE" : "\u25B8";
+            // 纯 TMP 箭头用字形切换；换成 ImageEx/Sprite 后走旋转。
+            bool imageArrow = arrowTransform != null && arrowTransform.GetComponent<ImageEx>() != null;
+            if (arrowTransform != null && (imageArrow || chevron == null))
+                arrowTransform.localEulerAngles = new Vector3(0f, 0f, isExpanded ? expandedAngle : collapsedAngle);
             if (expandButton != null) expandButton.gameObject.SetActive(node.HasChildren);
 
             if (icon != null)
@@ -198,8 +207,10 @@ namespace Gear.Utilities.UI.TreeView
 
             if (label != null)
                 label.color = selected ? Color.white : text;
-            if (chevron != null)
-                chevron.color = selected ? Color.white : GearOverlayTheme.Get("TextSecondary", GearOverlayTheme.TextSecondary);
+            Color secondary = GearOverlayTheme.Get("TextSecondary", GearOverlayTheme.TextSecondary);
+            if (chevron != null) chevron.color = selected ? Color.white : secondary;
+            if (arrowTransform != null && arrowTransform.TryGetComponent(out Graphic arrowGraphic))
+                arrowGraphic.color = selected ? Color.white : secondary;
         }
 
         private void OnExpandClicked()

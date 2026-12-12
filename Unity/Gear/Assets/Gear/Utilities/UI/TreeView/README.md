@@ -30,6 +30,8 @@ tree.Select("child", true);
 - 行对象由 `GearTreeRow` prefab 实例化并池化复用；修改
   `Assets/Gear/Resources/Prefabs/TreeView/GearTreeRow.prefab` 即可统一调整行外观。
 - 使用 `ImageEx`、`ImageExThemeAsset` 配色。
+- 展开箭头如果换成 `ImageEx`/Sprite，`GearTreeRow` 会旋转 `Expand/Arrow`：
+  默认折叠 `0°`、展开 `-90°`，可在 Row Prefab 上改 `collapsedAngle` / `expandedAngle`。
 - 没有配置 ScrollRect 时自动生成 Viewport/Content；也可以手动指定 `scrollRect`、`viewport`、`content`。
 
 ## 生命周期
