@@ -58,8 +58,10 @@ namespace Gear.Framework.Runtime.Sound
         // 目标音量
         public float targetVolume = 1.0f;
 
-        // 启动时预热的音频索引列表（在 Inspector 中配置）
+        // 启动时预热的音频索引列表（可由 SoundSystemSettings 覆盖）
         public List<int> preloadAudioIndices = new List<int>();
+        // 是否在 Init 时重配全局 AudioSettings
+        public bool applyLowLatencyAudioSettings = true;
 
         string poolPath = "Prefabs/Sound/SoundItem";
         int currentMusicIndex;
@@ -167,7 +169,8 @@ namespace Gear.Framework.Runtime.Sound
         {
             initProgress = 0;
 
-            ApplyLowLatencyAudioSettings();
+            LoadSettings();
+            if (applyLowLatencyAudioSettings) ApplyLowLatencyAudioSettings();
 
             CreateAudioRoot();
 
@@ -220,6 +223,30 @@ namespace Gear.Framework.Runtime.Sound
             Log.Debug("SoundSystem 初始化完成");
 
             return UniTask.CompletedTask;
+        }
+
+        private void LoadSettings()
+        {
+            try
+            {
+                var settings = Modules.Get<ResourcesSystem>()
+                    .Load<SoundSystemSettings>("ScriptableObjects/SoundSystemSettings");
+                if (settings == null) return;
+
+                fadeDuration = settings.fadeDuration;
+                minSfxRetriggerInterval = settings.minSfxRetriggerInterval;
+                applyLowLatencyAudioSettings = settings.applyLowLatencyAudioSettings;
+                preloadAudioIndices = new List<int>(settings.preloadAudioIndices);
+                startupPools = new List<StartupPool>(settings.startupPools);
+                musicMixer = settings.musicMixer;
+                musicMixerGroup = settings.musicMixerGroup;
+                sfxMixer = settings.sfxMixer;
+                sfxMixerGroup = settings.sfxMixerGroup;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("SoundSystem 读取 SoundSystemSettings 失败: {0}", ex.Message);
+            }
         }
 
         /// <summary>
@@ -346,6 +373,7 @@ namespace Gear.Framework.Runtime.Sound
             soundConfigDict?.Clear();
             if (!ReferenceEquals(soundConfigContainer, null))
                 Modules.Get<ResourcesSystem>().DeleteAssetCache("ScriptableObjects/SoundConfigContainer");
+            Modules.Get<ResourcesSystem>().DeleteAssetCache("ScriptableObjects/SoundSystemSettings");
             soundConfigContainer = null;
             lastSfxPlayTimes.Clear();
             // 重置音效 prefab 缓存，避免重 Init 时误用旧引用

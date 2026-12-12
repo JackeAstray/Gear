@@ -1,0 +1,30 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Gear.Framework.Runtime.Sound
+{
+    /// <summary>
+    /// SoundSystem 的资产化配置。放到 Resources/ScriptableObjects/SoundSystemSettings.asset 后，
+    /// Init 会自动读取；避免把池、Mixer、预热等参数写死在代码里。
+    /// </summary>
+    [CreateAssetMenu(menuName = "Gear/Sound System Settings", fileName = "SoundSystemSettings")]
+    public sealed class SoundSystemSettings : ScriptableObject
+    {
+        [Header("播放")]
+        [Min(0f)] public float fadeDuration = 3f;
+        [Min(0f)] public float minSfxRetriggerInterval = 0.05f;
+        public bool applyLowLatencyAudioSettings = true;
+        [Tooltip("启动时预热的 SoundConfig Number")]
+        public List<int> preloadAudioIndices = new List<int>();
+
+        [Header("对象池")]
+        public List<StartupPool> startupPools = new List<StartupPool>();
+
+        [Header("AudioMixer（可选）")]
+        public AudioMixer musicMixer;
+        public AudioMixerGroup musicMixerGroup;
+        public AudioMixer sfxMixer;
+        public AudioMixerGroup sfxMixerGroup;
+    }
+}

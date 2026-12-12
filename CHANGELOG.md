@@ -48,7 +48,7 @@
   `PlayMusic/PlaySfx` 增加初始化保护，`Clear` 使在途音乐切换失效；限制音效限流字典规模。
   新增可选 AudioMixer 总线（BGM/SFX 分组、音量 dB 映射、每池 AudioMixerGroup）、
   `StartupPool` 的 `maxSize`/`mixerGroup` 配置，并让 `AudioSettings.Reset` 只执行一次；
-  补充 AudioMixerBus 单元测试。
+  补充 AudioMixerBus 单元测试；新增可选的 `SoundSystemSettings` 资产，集中配置淡入淡出、预热、对象池与 Mixer。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
