@@ -21,6 +21,9 @@
 
 ### Fixed
 
+- **ImageEx 目标色相/亮度**：Hue 增加饱和度/黑位门控，灰度/黑白不再被红色目标误删；
+  目标匹配改用最终可见颜色（含渐变/图案/色调/颜色滤镜），而不是原始贴图采样。
+  Luminance 的亮度差公式保持原语义。
 - **Light 主题覆盖**：ShowcaseCustomizer 的面板/滑杆/标签/Reset 按钮，以及控制类展示卡
   （widgets/data/motion/overlays/text）和其详情页的深色面板、按钮 tint、文字统一跟随主题；
   shape/material/effects 的 effect preview 按设计保留原色。

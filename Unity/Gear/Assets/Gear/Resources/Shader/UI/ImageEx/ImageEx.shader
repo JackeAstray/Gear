@@ -884,7 +884,9 @@ Shader "ReunionMovement/UI/ImageEx"
                 // 应用目标模式（Target Mode）：基于色相/亮度的目标颜色过滤
                 if (_TargetMode != 0)
                 {
-                    half targetRate = RM_GetTargetRate(baseSample.rgb);
+                    // 目标匹配使用最终可见颜色（已叠加渐变/图案/色调/颜色滤镜），
+                    // 而不是原始贴图采样，避免“看到的是 A、按 B 匹配”。
+                    half targetRate = RM_GetTargetRate(color.rgb);
                     color = RM_ApplyTarget(color, baseSample, targetRate);
                 }
 
