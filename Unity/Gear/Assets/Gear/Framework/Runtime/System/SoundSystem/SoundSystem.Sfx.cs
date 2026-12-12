@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.Pool;
@@ -15,6 +16,11 @@ namespace Gear.Framework.Runtime.Sound
 {
     public partial class SoundSystem
     {
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern bool GearAudio_IsBluetoothRoute();
+#endif
+
         #region 播放声音
         /// <summary>
         /// 播放声音
@@ -255,19 +261,13 @@ namespace Gear.Framework.Runtime.Sound
                 return true;
             }
 #elif UNITY_IOS && !UNITY_EDITOR
-            // TODO: 通过原生插件调用 AVAudioSession.CurrentRoute 检测蓝牙端口类型
-            // (AVAudioSessionPortBluetoothA2DP / BluetoothLE / BluetoothHFP)
-            // 当前无法在 C# 层可靠检测 iOS 蓝牙，默认使用有线优化值 512。
-            // 如需蓝牙稳定性，可在 Player Settings 中将 DSP Buffer 设为 Best Performance。
             try
             {
-                // 检查当前音频输出类型（通过 AudioSettings 间接判断）
-                var config = AudioSettings.GetConfiguration();
-                // 如果用户手动将采样率设为较低值，可能是蓝牙设备
-                return false; // 默认假设有线连接以获得更低延迟
+                return GearAudio_IsBluetoothRoute();
             }
             catch
             {
+                // 原生插件不可用时保持有线策略。
                 return false;
             }
 #else

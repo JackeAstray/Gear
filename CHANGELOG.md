@@ -54,7 +54,8 @@
   非循环 SFX 改为 SoundSystem 统一到期回收，增加并发 SFX 上限/优先级淘汰、UI/Voice 总线、
   活跃 SFX 重路由、蓝牙检测注入点与 `Gear/开发与诊断/SoundSystem` 调试窗口；
   `PlaySfx` 增加 `SoundBus` 参数，可把单个音效路由到 SFX/UI/Voice 总线；新增
-  `SetMusicDucked` 与 normal/ducked Snapshot 配置，用于对话/过场的音乐闪避。
+  `SetMusicDucked` 与 normal/ducked Snapshot 配置，用于对话/过场的音乐闪避；iOS 增加
+  AVAudioSession 蓝牙路由原生探测插件，蓝牙模式自动采用较大 DSP buffer。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
