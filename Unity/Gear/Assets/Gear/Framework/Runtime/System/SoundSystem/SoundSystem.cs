@@ -101,6 +101,8 @@ namespace Gear.Framework.Runtime.Sound
         public AudioMixerGroup sfxMixerGroup;
         public AudioMixerGroup uiMixerGroup;
         public AudioMixerGroup voiceMixerGroup;
+        public AudioMixerSnapshot musicNormalSnapshot;
+        public AudioMixerSnapshot musicDuckedSnapshot;
         /// <summary>可选蓝牙检测钩子；原生插件可注入，未注入时走平台默认。</summary>
         public Func<bool> bluetoothAudioProbe;
         //预设对象池
@@ -270,6 +272,8 @@ namespace Gear.Framework.Runtime.Sound
                 uiMixerGroup = settings.uiMixerGroup;
                 voiceMixer = settings.voiceMixer;
                 voiceMixerGroup = settings.voiceMixerGroup;
+                musicNormalSnapshot = settings.musicNormalSnapshot;
+                musicDuckedSnapshot = settings.musicDuckedSnapshot;
             }
             catch (Exception ex)
             {

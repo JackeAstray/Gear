@@ -62,6 +62,13 @@ namespace Gear.Framework.Runtime.Sound
             }
         }
 
+        /// <summary>切换 BGM normal/ducking Snapshot；未配置 Snapshot 时 no-op。</summary>
+        public void SetMusicDucked(bool ducked, float transitionSeconds = 0.2f)
+        {
+            AudioMixerSnapshot snapshot = ducked ? musicDuckedSnapshot : musicNormalSnapshot;
+            AudioMixerBus.SwitchSnapshot(musicMixer, snapshot, transitionSeconds);
+        }
+
         public void SetUiProperties(float volume, bool muted)
         {
             AudioMixerBus.SetBusVolume(uiMixer, AudioMixerBus.UiVolumeParam, muted ? 0f : volume);

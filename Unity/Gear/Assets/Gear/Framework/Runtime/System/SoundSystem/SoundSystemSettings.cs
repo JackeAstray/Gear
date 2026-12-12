@@ -31,5 +31,9 @@ namespace Gear.Framework.Runtime.Sound
         public AudioMixerGroup uiMixerGroup;
         public AudioMixer voiceMixer;
         public AudioMixerGroup voiceMixerGroup;
+
+        [Header("Music Ducking（可选 Snapshot）")]
+        public AudioMixerSnapshot musicNormalSnapshot;
+        public AudioMixerSnapshot musicDuckedSnapshot;
     }
 }
