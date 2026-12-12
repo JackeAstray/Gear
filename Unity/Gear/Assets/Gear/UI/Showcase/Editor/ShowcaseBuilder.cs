@@ -264,9 +264,6 @@ namespace Gear.UI.Showcase.Editor
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
 
-            GameObject root = new GameObject("ShowcaseSceneRoot", typeof(ShowcaseSceneRoot));
-            SceneManager.MoveGameObjectToScene(root, scene);
-
             string prefabPath = WindowRoot + "/ShowcaseUIPlane.prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab == null)

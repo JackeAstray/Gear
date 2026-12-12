@@ -60,8 +60,8 @@ Resources/UI/Showcase/InventoryItemCell.prefab
 ## 运行
 
 打开 `Assets/Gear/Scenes/Example/UI Showcase Example.unity` 即可在 Edit 模式直接编辑
-`ShowcaseUIPlane` 预制体实例；按 Play 时 `ShowcaseSceneRoot` 在 Start 补 EventSystem
-并调用 `ShowcaseUIPlane.ActivateInScene()`，不再由 launcher 运行时开窗。
+`ShowcaseUIPlane` 预制体实例；按 Play 时 `ShowcaseUIPlane.Start` 会为场景根实例
+补 EventSystem 并调用 `ActivateInScene()`，不再由 launcher 运行时开窗。
 
 - **Edit 模式**：场景里就是 `ShowcaseUIPlane` 的 prefab 实例，可直接改层级或进入 Prefab Mode；
 - **Play 模式**：同一实例完成初始化；场景名包含 `Example` 时 Bootstrap 只初始化引擎、不跳转场景。

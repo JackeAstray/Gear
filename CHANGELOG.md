@@ -15,9 +15,9 @@
 ### Changed
 
 - **UI Showcase Example 场景预制体化**：场景不再由 `ShowcaseLauncher` 运行时开窗，改为直接内置
-  `ShowcaseUIPlane.prefab` 实例；`ShowcaseSceneRoot` 在 Start 补 EventSystem 并调用
-  `ShowcaseUIPlane.ActivateInScene()`。删除 `ShowcaseLauncher` 与旧编辑期预览组件，
-  打开场景即可编辑，按下 Play 使用同一实例。场景加载与预制体实例绑定已在隔离工程验证。
+  `ShowcaseUIPlane.prefab` 实例；`ShowcaseUIPlane.Start` 在场景根实例上补 EventSystem 并调用
+  `ActivateInScene()`。删除 `ShowcaseLauncher`、旧编辑期预览组件和自定义场景驱动脚本，
+  打开场景即可编辑，按下 Play 使用同一实例。
 
 ### Fixed
 
