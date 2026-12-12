@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Gear.Utilities.UI.ImageExtensions;
 using Gear.Utilities.UI.Interaction;
+using Gear.Utilities.UI.Navigation;
 using Gear.Utilities.UI.Widgets;
 using TMPro;
 using UnityEngine;
@@ -34,6 +35,12 @@ namespace Gear.UI.Showcase
                 if (text == null || text.GetComponent<GearThemeColorTarget>() != null) continue;
                 // 日历自己按日期状态控制文字色（今天/选中/补位），不要再被通用 Text 覆盖。
                 if (text.GetComponentInParent<GearCalendar>() != null) continue;
+
+                // Tab / Stepper / PageView 的标签颜色由控件自己维护（选中/未选/页面内容）。
+                if (text.GetComponentInParent<GearTabGroup>() != null ||
+                    text.GetComponentInParent<GearStepper>() != null ||
+                    text.GetComponentInParent<GearPageView>() != null) continue;
+
                 if (HasSaturatedAncestor(text.transform)) continue;
                 Bind(text, "Text");
             }

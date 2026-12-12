@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
+  `GearPageView` 内部的 TMP，保留控件自己维护的选中/未选/页面标签色。
 - **展示卡 tint**：只重染原本深色底的 `GearInteractiveTint`，白色/彩色按钮和
   `GearCalendar` 内部 Header/日期按钮保持原色，避免 Header 被改成 `#1E212B`。
 - **日历**：前后月补位日期文字改为弱化色；新增 `SelectToday()`；将卡片说明上移，避免
