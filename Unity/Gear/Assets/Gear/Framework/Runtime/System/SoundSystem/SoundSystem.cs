@@ -79,6 +79,7 @@ namespace Gear.Framework.Runtime.Sound
         public LayerMask occlusionMask;
         [Min(0)] public int occlusionPriorityPenalty = 25;
         [Range(0f, 1f)] public float occlusionVolumeFactor = 0.6f;
+        public AnimationCurve occlusionVolumeCurve = AnimationCurve.Linear(0f, 1f, 1f, 1f);
 
         string poolPath = "Prefabs/Sound/SoundItem";
         int currentMusicIndex;
@@ -287,6 +288,7 @@ namespace Gear.Framework.Runtime.Sound
                 occlusionMask = settings.occlusionMask;
                 occlusionPriorityPenalty = settings.occlusionPriorityPenalty;
                 occlusionVolumeFactor = settings.occlusionVolumeFactor;
+                occlusionVolumeCurve = settings.occlusionVolumeCurve ?? AnimationCurve.Linear(0f, 1f, 1f, 1f);
                 musicMixer = settings.musicMixer;
                 musicMixerGroup = settings.musicMixerGroup;
                 sfxMixer = settings.sfxMixer;

@@ -18,6 +18,7 @@ namespace Gear.EditorTools.Sound
         }
 
         private double priorityBenchmarkMs;
+        private int stressCount = 100;
 
         private void OnGUI()
         {
@@ -46,9 +47,13 @@ namespace Gear.EditorTools.Sound
 
             if (sound.IsInited)
             {
-                if (GUILayout.Button("压力测试：连续 PlaySfx 100 次"))
+                stressCount = Mathf.Max(1, EditorGUILayout.IntField("次数", stressCount));
+                if (GUILayout.Button("压力测试：连续 PlaySfx"))
                 {
-                    for (int i = 0; i < 100; i++) _ = sound.PlaySfx(300001);
+                    var watch = Stopwatch.StartNew();
+                    for (int i = 0; i < stressCount; i++) _ = sound.PlaySfx(300001);
+                    watch.Stop();
+                    UnityEngine.Debug.Log($"[SoundSystem] 发起 {stressCount} 次 PlaySfx，耗时 {watch.Elapsed.TotalMilliseconds:0.00} ms");
                 }
             }
             else

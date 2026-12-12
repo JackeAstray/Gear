@@ -57,7 +57,8 @@ namespace Gear.Framework.Runtime.Sound
                     if (clip != null && cachedSfxPrefab != null && sfxRoot != null && IsInited)
                     {
                         bool occluded;
-                        priority = ResolvePriority(priority, emitter, out occluded);
+                        float occlusionStrength;
+                        priority = ResolvePriority(priority, emitter, out occluded, out occlusionStrength);
                         if (!EnsureSfxCapacity(priority)) return;
                         GameObject go = Spawn(cachedSfxPrefab);
                         if (go != null)
@@ -75,7 +76,13 @@ namespace Gear.Framework.Runtime.Sound
                             if (soundObj != null)
                             {
                                 float effectiveVolume = volume ?? GameOption.CurrentOption.sfxVolume;
-                                if (occluded) effectiveVolume *= Mathf.Clamp01(occlusionVolumeFactor);
+                                if (occluded)
+                                {
+                                    float curveValue = occlusionVolumeCurve != null
+                                        ? Mathf.Clamp01(occlusionVolumeCurve.Evaluate(occlusionStrength))
+                                        : 1f;
+                                    effectiveVolume *= Mathf.Clamp01(occlusionVolumeFactor) * curveValue;
+                                }
                                 sfxPriorities[go] = priority;
                                 AudioMixerGroup busGroup = bus == SoundBus.Ui ? uiMixerGroup
                                     : bus == SoundBus.Voice ? voiceMixerGroup : sfxMixerGroup;
@@ -106,9 +113,10 @@ namespace Gear.Framework.Runtime.Sound
             return Mathf.Clamp(Mathf.RoundToInt(t * Mathf.Max(0, maxPriority)), 0, Mathf.Max(0, maxPriority));
         }
 
-        private int ResolvePriority(int explicitPriority, Transform emitter, out bool occluded)
+        private int ResolvePriority(int explicitPriority, Transform emitter, out bool occluded, out float occlusionStrength)
         {
             occluded = false;
+            occlusionStrength = 1f;
             if (!useDistancePriority || emitter == null) return explicitPriority;
 
             if (listenerTransform == null)
@@ -119,11 +127,16 @@ namespace Gear.Framework.Runtime.Sound
             if (listenerTransform == null) return explicitPriority;
 
             int priority = ComputeDistancePriority(listenerTransform.position, emitter.position, distancePriorityRange);
+            Vector3 from = listenerTransform.position;
+            Vector3 to = emitter.position;
             if (occlusionMask.value != 0 &&
-                Physics.Linecast(listenerTransform.position, emitter.position, occlusionMask, QueryTriggerInteraction.Ignore))
+                Physics.Linecast(from, to, out RaycastHit hit, occlusionMask, QueryTriggerInteraction.Ignore))
             {
                 occluded = true;
                 priority -= Mathf.Max(0, occlusionPriorityPenalty);
+                float totalDistance = Vector3.Distance(from, to);
+                // 0 = 遮挡物紧贴听者，1 = 遮挡物紧贴声源
+                occlusionStrength = totalDistance > 0.001f ? Mathf.Clamp01(hit.distance / totalDistance) : 1f;
             }
             return priority;
         }

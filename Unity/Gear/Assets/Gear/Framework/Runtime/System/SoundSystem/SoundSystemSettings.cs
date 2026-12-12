@@ -21,6 +21,8 @@ namespace Gear.Framework.Runtime.Sound
         public LayerMask occlusionMask;
         [Min(0)] public int occlusionPriorityPenalty = 25;
         [Range(0f, 1f)] public float occlusionVolumeFactor = 0.6f;
+        [Tooltip("X=遮挡物距离比例，Y=额外音量系数")]
+        public AnimationCurve occlusionVolumeCurve = AnimationCurve.Linear(0f, 1f, 1f, 1f);
         [Tooltip("启动时预热的 SoundConfig Number")]
         public List<int> preloadAudioIndices = new List<int>();
 
