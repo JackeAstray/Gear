@@ -27,6 +27,7 @@ namespace Gear.UI.Showcase
         private float initialGlow;
         private float initialInnerShadow;
         private float initialGradient;
+        private bool initialGradientOutline;
 
         public ImageEx Target => target;
 
@@ -108,6 +109,7 @@ namespace Gear.UI.Showcase
             initialGlow = target.BorderGlowIntensity;
             initialInnerShadow = target.InnerShadowWidth;
             initialGradient = target.GradientScale;
+            initialGradientOutline = target.GradientOutline;
 
             SetSlider(outlineSlider, initialOutline);
             SetSlider(glowSlider, initialGlow);
@@ -118,7 +120,14 @@ namespace Gear.UI.Showcase
 
         private void OnOutlineChanged(float value)
         {
-            if (target != null) target.OutlineWidth = value;
+            if (target != null)
+            {
+                target.OutlineWidth = value;
+                // Neon 这类带渐变的卡片默认描边色是黑色；调宽时跟随填充渐变，
+                // 避免滑杆一拖就出现一圈与卡面无关的黑边。
+                target.GradientOutline = value > 0f || initialGradientOutline;
+            }
+
             RefreshLabels();
         }
 
@@ -147,6 +156,7 @@ namespace Gear.UI.Showcase
             target.BorderGlowIntensity = initialGlow;
             target.InnerShadowWidth = initialInnerShadow;
             target.GradientScale = initialGradient;
+            target.GradientOutline = initialGradientOutline;
             Bind(target);
         }
 

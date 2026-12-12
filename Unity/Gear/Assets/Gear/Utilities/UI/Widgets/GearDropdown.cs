@@ -238,9 +238,11 @@ namespace Gear.Utilities.UI.Widgets
                 element.preferredHeight = itemHeight;
                 element.minHeight = itemHeight;
 
+                Color textColor = index == value
+                    ? Color.white
+                    : GearOverlayTheme.Get("OverlayText", GearOverlayTheme.TextPrimary);
                 TextMeshProUGUI text = GearOverlayLayer.CreateText(
-                    row.transform, "Label", 14f,
-                    index == value ? Color.white : GearOverlayTheme.TextPrimary, false,
+                    row.transform, "Label", 14f, textColor, false,
                     TextAlignmentOptions.Left);
                 text.text = options[index];
                 text.raycastTarget = false;

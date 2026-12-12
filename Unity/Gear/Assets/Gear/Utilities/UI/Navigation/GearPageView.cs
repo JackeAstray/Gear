@@ -76,6 +76,7 @@ namespace Gear.Utilities.UI.Navigation
         private void OnEnable()
         {
             if (viewport == null) viewport = (RectTransform)transform;
+            EnsureViewportMask();
             Bind();
             if (pages.Count > 0 && CurrentIndex < 0)
                 GoTo(startIndex, true);
@@ -103,6 +104,7 @@ namespace Gear.Utilities.UI.Navigation
             }
 
             CurrentIndex = -1;
+            EnsureViewportMask();
             if (autoLayout) LayoutPages();
 
             if (isActiveAndEnabled)
@@ -130,6 +132,15 @@ namespace Gear.Utilities.UI.Navigation
                 Bind();
                 UpdateIndicators();
             }
+        }
+
+        /// <summary>页面只在 viewport 内可见；没有 Mask 时补一个 RectMask2D，避免邻页从边距漏出。</summary>
+        private void EnsureViewportMask()
+        {
+            if (viewport == null) return;
+            if (viewport.GetComponent<RectMask2D>() != null) return;
+            if (viewport.GetComponent<Mask>() != null) return;
+            viewport.gameObject.AddComponent<RectMask2D>();
         }
 
         /// <summary>按当前 viewport/override 尺寸把页面排成横向或纵向条带。</summary>

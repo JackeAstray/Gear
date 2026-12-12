@@ -21,6 +21,9 @@
 
 ### Fixed
 
+- **展厅控件可见性/裁切**：Dropdown 选项文本改用 OverlayText 主题色，浅色主题下不再白字
+  隐形；ListView 行文本挂主题色目标；PageView 自动给 viewport 补 RectMask2D，邻页不再从
+  边距露出；Neon 自定义描边调宽时跟随填充渐变，避免出现黑色描边。
 - **ImageEx shader 编译器 IPC 崩溃**：修复多操作数 shader 的 4 段显式函数调用与描边/辉光里重复的
   `RM_ApplyGradientColor` 调用导致 ShaderCompiler 进程崩溃（0x80000004）。改为 4 槽 unrolled 循环，
   并复用填充已采样的渐变颜色给描边/辉光；Default 与 Android 变体均编译通过，EditMode 565 通过。

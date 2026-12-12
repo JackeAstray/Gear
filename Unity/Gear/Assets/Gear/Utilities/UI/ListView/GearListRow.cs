@@ -1,3 +1,4 @@
+using Gear.Utilities.UI.ImageExtensions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -42,6 +43,15 @@ namespace Gear.Utilities.UI.ListView
             for (int i = 0; i < cells.Length; i++)
             {
                 if (cells[i] == null) continue;
+
+                // 行文本在浅色主题下不能沿用预制体里的白字；统一挂主题色目标。
+                GearThemeColorTarget tint = cells[i].GetComponent<GearThemeColorTarget>();
+                if (tint == null)
+                {
+                    tint = cells[i].gameObject.AddComponent<GearThemeColorTarget>();
+                    tint.Configure("Text");
+                }
+
                 cells[i].text = i < count ? data.cells[i] ?? string.Empty : string.Empty;
             }
         }
