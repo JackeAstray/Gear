@@ -16,6 +16,13 @@ namespace Gear.Framework.Runtime.Sound
     /// <summary>
     /// 声音系统
     /// </summary>
+    public enum SoundBus
+    {
+        Sfx = 0,
+        Ui = 1,
+        Voice = 2,
+    }
+
     [ModuleOrder(70, typeof(Gear.Framework.Runtime.Resources.ResourcesSystem), typeof(Gear.Framework.Runtime.Resources.AddressableSystem))]
     public partial class SoundSystem : ICustomSystem, ISystemUpdatable, ISystemDisposable
     {

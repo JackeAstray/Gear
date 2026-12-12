@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Pool;
 using UnityEngine.Rendering;
 
@@ -24,7 +25,7 @@ namespace Gear.Framework.Runtime.Sound
         /// <param name="volume">音量（null 用全局设置）</param>
         /// <param name="pitch">音高</param>
         /// <param name="spatialBlend">3D 空间混合（0=纯 2D，1=纯 3D；>0 时未传 emitter 会在原点播放）</param>
-        public async UniTask PlaySfx(int index, Transform emitter = null, bool loop = false, float? volume = null, float pitch = 1f, float spatialBlend = 0f, int priority = 0)
+        public async UniTask PlaySfx(int index, Transform emitter = null, bool loop = false, float? volume = null, float pitch = 1f, float spatialBlend = 0f, int priority = 0, SoundBus bus = SoundBus.Sfx)
         {
             try
             {
@@ -67,6 +68,10 @@ namespace Gear.Framework.Runtime.Sound
                             {
                                 float effectiveVolume = volume ?? GameOption.CurrentOption.sfxVolume;
                                 sfxPriorities[go] = priority;
+                                AudioMixerGroup busGroup = bus == SoundBus.Ui ? uiMixerGroup
+                                    : bus == SoundBus.Voice ? voiceMixerGroup : sfxMixerGroup;
+                                if (busGroup != null && sfxSources.TryGetValue(go, out AudioSource busSource))
+                                    busSource.outputAudioMixerGroup = busGroup;
                                 soundObj.Processing(clip, emitter, loop, effectiveVolume, GameOption.CurrentOption.sfxMuted, pitch, spatialBlend);
                             }
                             else

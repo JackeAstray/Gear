@@ -21,6 +21,7 @@ namespace Gear.Framework.Runtime.Sound
         public void SetMusicProperties(float volume, bool muted)
         {
             EnsureAudioSource();
+            targetVolume = muted ? 0f : volume;
             if (source != null)
             {
                 source.volume = volume;
