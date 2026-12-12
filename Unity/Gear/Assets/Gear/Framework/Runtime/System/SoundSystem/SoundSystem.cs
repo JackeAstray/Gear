@@ -71,6 +71,12 @@ namespace Gear.Framework.Runtime.Sound
         public bool applyLowLatencyAudioSettings = true;
         // 同时活跃的 SFX 上限；0 = 不限制
         public int maxConcurrentSfx = 0;
+        // 可选：按与 AudioListener 的距离自动计算 0-100 优先级
+        public bool useDistancePriority = false;
+        [Min(1f)] public float distancePriorityRange = 30f;
+        // 可选：遮挡时降低优先级
+        public LayerMask occlusionMask;
+        [Min(0)] public int occlusionPriorityPenalty = 25;
 
         string poolPath = "Prefabs/Sound/SoundItem";
         int currentMusicIndex;
@@ -188,6 +194,7 @@ namespace Gear.Framework.Runtime.Sound
         // 非循环 SFX 的到期回收表：由 SoundSystem.Update 统一驱动，避免每个实例一个 UniTask
         private readonly Dictionary<GameObject, float> sfxStopTimes = new Dictionary<GameObject, float>();
         private readonly Dictionary<GameObject, int> sfxPriorities = new Dictionary<GameObject, int>();
+        private Transform listenerTransform;
         public int ActiveSfxCount => sfxObjects.Count;
         public int PooledSfxCount => CountAllPooled();
         public int CachedAudioClipCount => audioClipCache != null ? audioClipCache.Count : 0;
@@ -271,6 +278,10 @@ namespace Gear.Framework.Runtime.Sound
                 preloadAudioIndices = new List<int>(settings.preloadAudioIndices);
                 startupPools = new List<StartupPool>(settings.startupPools);
                 maxConcurrentSfx = settings.maxConcurrentSfx;
+                useDistancePriority = settings.useDistancePriority;
+                distancePriorityRange = settings.distancePriorityRange;
+                occlusionMask = settings.occlusionMask;
+                occlusionPriorityPenalty = settings.occlusionPriorityPenalty;
                 musicMixer = settings.musicMixer;
                 musicMixerGroup = settings.musicMixerGroup;
                 sfxMixer = settings.sfxMixer;

@@ -16,6 +16,10 @@ namespace Gear.Framework.Runtime.Sound
         [Min(0f)] public float minSfxRetriggerInterval = 0.05f;
         public bool applyLowLatencyAudioSettings = true;
         [Min(0)] public int maxConcurrentSfx = 0;
+        public bool useDistancePriority = false;
+        [Min(1f)] public float distancePriorityRange = 30f;
+        public LayerMask occlusionMask;
+        [Min(0)] public int occlusionPriorityPenalty = 25;
         [Tooltip("启动时预热的 SoundConfig Number")]
         public List<int> preloadAudioIndices = new List<int>();
 

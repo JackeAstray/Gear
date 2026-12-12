@@ -56,6 +56,7 @@ namespace Gear.Framework.Runtime.Sound
                     // 但 cachedSfxPrefab/sfxRoot 仍需检查，否则 Spawn 访问 sfxRoot.transform 抛 NRE）
                     if (clip != null && cachedSfxPrefab != null && sfxRoot != null && IsInited)
                     {
+                        priority = ResolvePriority(priority, emitter);
                         if (!EnsureSfxCapacity(priority)) return;
                         GameObject go = Spawn(cachedSfxPrefab);
                         if (go != null)
@@ -92,6 +93,35 @@ namespace Gear.Framework.Runtime.Sound
             {
                 Log.Error("PlaySfx 异常: {0}", ex.Message);
             }
+        }
+
+        /// <summary>纯函数：距离越近优先级越高，范围外为 0。</summary>
+        public static int ComputeDistancePriority(Vector3 listener, Vector3 emitter, float range, int maxPriority = 100)
+        {
+            float safeRange = Mathf.Max(0.01f, range);
+            float distance = Vector3.Distance(listener, emitter);
+            float t = Mathf.Clamp01(1f - distance / safeRange);
+            return Mathf.Clamp(Mathf.RoundToInt(t * Mathf.Max(0, maxPriority)), 0, Mathf.Max(0, maxPriority));
+        }
+
+        private int ResolvePriority(int explicitPriority, Transform emitter)
+        {
+            if (!useDistancePriority || emitter == null) return explicitPriority;
+
+            if (listenerTransform == null)
+            {
+                var listener = UnityEngine.Object.FindFirstObjectByType<AudioListener>();
+                if (listener != null) listenerTransform = listener.transform;
+            }
+            if (listenerTransform == null) return explicitPriority;
+
+            int priority = ComputeDistancePriority(listenerTransform.position, emitter.position, distancePriorityRange);
+            if (occlusionMask.value != 0 &&
+                Physics.Linecast(listenerTransform.position, emitter.position, occlusionMask, QueryTriggerInteraction.Ignore))
+            {
+                priority -= Mathf.Max(0, occlusionPriorityPenalty);
+            }
+            return priority;
         }
 
         /// <summary>注册非循环音效的到期时间，由 SoundSystem.Update 统一回收。</summary>

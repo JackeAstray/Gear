@@ -56,7 +56,7 @@
   `PlaySfx` 增加 `SoundBus` 参数，可把单个音效路由到 SFX/UI/Voice 总线；新增
   `SetMusicDucked` 与 normal/ducked Snapshot 配置，用于对话/过场的音乐闪避；iOS 增加
   AVAudioSession 蓝牙路由原生探测插件，蓝牙模式自动采用较大 DSP buffer；修正 EditMode 下池对象
-  销毁方式，并补充 SoundSystem Init/池创建/StopSfx 集成测试。
+  销毁方式，并补充 SoundSystem Init/池创建/StopSfx 集成测试；新增可选距离优先级与遮挡优先级扣减。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /
