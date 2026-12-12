@@ -172,6 +172,7 @@ namespace Gear.Framework.Runtime.Languages
                 {
                     TMP_FontAsset font = languages.GetFont(languages.Locale);
                     if (font != null) tmpTextComponent.font = font;
+                    tmpTextComponent.isRightToLeftText = languages.IsRtl(languages.Locale);
                     tmpTextComponent.text = value;
                 }
 

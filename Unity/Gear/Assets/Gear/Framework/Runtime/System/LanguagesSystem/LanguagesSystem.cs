@@ -50,6 +50,15 @@ namespace Gear.Framework.Runtime.Languages
             return result;
         }
 
+        /// <summary>是否为从右到左语言（ar/he/fa/ur）。</summary>
+        public bool IsRtl(string locale = null)
+        {
+            string normalized = LocalizationDatabase.NormalizeLocale(locale ?? Locale);
+            if (string.IsNullOrEmpty(normalized)) return false;
+            string language = normalized.Split('-')[0];
+            return language == "ar" || language == "he" || language == "fa" || language == "ur";
+        }
+
         public string GetLocaleDisplayName(string locale)
         {
             string normalized = LocalizationDatabase.NormalizeLocale(locale);

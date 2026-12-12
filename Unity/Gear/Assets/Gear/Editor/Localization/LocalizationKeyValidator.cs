@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Gear.Framework.Runtime.Languages;
 
 namespace Gear.EditorTools.Localization
 {
     /// <summary>
-    /// 扫描 LocalizationTable 与使用 UIText 的 prefab，报告重复/空/缺失 Key。
+    /// 扫描 LocalizationTable、prefab 和 scene，报告重复/空/缺失 Key，以及 UISprite 资源 Key。
     /// </summary>
     public static class LocalizationKeyValidator
     {
@@ -56,31 +58,87 @@ namespace Gear.EditorTools.Localization
                 errors++;
             }
 
-            string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Gear" });
             int checkedTexts = 0;
+            int checkedSprites = 0;
+
+            string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Gear" });
             for (int i = 0; i < prefabGuids.Length; i++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(prefabGuids[i]);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (prefab == null) continue;
+                Scan(path, prefab, allKeys, keysByLocale, ref checkedTexts, ref checkedSprites, ref errors);
+            }
 
-                var texts = prefab.GetComponentsInChildren<UIText>(true);
-                for (int j = 0; j < texts.Length; j++)
+            string[] sceneGuids = AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Gear" });
+            int checkedScenes = 0;
+            for (int i = 0; i < sceneGuids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(sceneGuids[i]);
+                Scene scene = SceneManager.GetSceneByPath(path);
+                bool opened = false;
+                if (!scene.IsValid() || !scene.isLoaded)
                 {
-                    var serialized = new SerializedObject(texts[j]);
-                    string key = serialized.FindProperty("key")?.stringValue;
-                    int number = serialized.FindProperty("number")?.intValue ?? 0;
-                    if (string.IsNullOrEmpty(key)) key = number.ToString();
-                    checkedTexts++;
-                    if (!allKeys.Contains(key))
-                    {
-                        Debug.LogError($"[Localization] {path} 的 UIText Key 不存在: {key}", texts[j]);
-                        errors++;
-                    }
+                    scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                    opened = true;
+                }
+
+                if (scene.IsValid() && scene.isLoaded)
+                {
+                    checkedScenes++;
+                    GameObject[] roots = scene.GetRootGameObjects();
+                    for (int j = 0; j < roots.Length; j++)
+                        Scan(path, roots[j], allKeys, keysByLocale, ref checkedTexts, ref checkedSprites, ref errors);
+                }
+
+                if (opened) EditorSceneManager.CloseScene(scene, true);
+            }
+
+            Debug.Log($"[Localization] 校验完成：{tableGuids.Length} 张表，{checkedScenes} 个场景，{checkedTexts} 个 UIText，{checkedSprites} 个 UISprite，错误 {errors} 个。");
+        }
+
+        private static void Scan(string path, GameObject root, HashSet<string> allKeys,
+            Dictionary<string, HashSet<string>> keysByLocale, ref int checkedTexts, ref int checkedSprites, ref int errors)
+        {
+            var texts = root.GetComponentsInChildren<UIText>(true);
+            for (int j = 0; j < texts.Length; j++)
+            {
+                var serialized = new SerializedObject(texts[j]);
+                string key = serialized.FindProperty("key")?.stringValue;
+                int number = serialized.FindProperty("number")?.intValue ?? 0;
+                if (string.IsNullOrEmpty(key)) key = number.ToString();
+                checkedTexts++;
+                if (!allKeys.Contains(key))
+                {
+                    Debug.LogError($"[Localization] {path} 的 UIText Key 不存在: {key}", texts[j]);
+                    errors++;
                 }
             }
 
-            Debug.Log($"[Localization] 校验完成：{tableGuids.Length} 张表，{checkedTexts} 个 UIText，错误 {errors} 个。");
+            var sprites = root.GetComponentsInChildren<UISprite>(true);
+            for (int j = 0; j < sprites.Length; j++)
+            {
+                var serialized = new SerializedObject(sprites[j]);
+                string assetKey = serialized.FindProperty("assetKey")?.stringValue;
+                if (string.IsNullOrEmpty(assetKey)) continue;
+                checkedSprites++;
+
+                bool found = false;
+                foreach (string locale in keysByLocale.Keys)
+                {
+                    string resourcePath = "Localization/Assets/" + locale + "/" + assetKey;
+                    if (UnityEngine.Resources.Load<Sprite>(resourcePath) != null)
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    Debug.LogWarning($"[Localization] {path} 的 UISprite 资源 Key 未找到: {assetKey}", sprites[j]);
+                }
+            }
         }
     }
 }

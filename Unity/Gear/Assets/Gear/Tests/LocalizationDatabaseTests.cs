@@ -82,6 +82,16 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void RtlLocales_AreDetected()
+        {
+            LanguagesSystem system = LanguagesSystem.GetOrInstance();
+            Assert.IsTrue(system.IsRtl("ar-SA"));
+            Assert.IsTrue(system.IsRtl("he-IL"));
+            Assert.IsFalse(system.IsRtl("en-US"));
+            Assert.IsFalse(system.IsRtl("ja-JP"));
+        }
+
+        [Test]
         public void Resources_LoadsPerLocaleTables()
         {
             LocalizationTable[] tables = Resources.LoadAll<LocalizationTable>("Localization");
