@@ -126,8 +126,10 @@ namespace Gear.Utilities.UI.Widgets
             int next = value + delta;
             if (wrap && max > min)
             {
-                int span = max - min + 1;
-                next = min + ((next - min) % span + span) % span;
+                // 回绕仍然落在 min + k*step 的步进网格上；step=1 时等价于原来的循环。
+                int stepSize = Mathf.Max(1, step);
+                if (next > max) next = min;
+                else if (next < min) next = min + (max - min) / stepSize * stepSize;
             }
 
             SetValue(next);

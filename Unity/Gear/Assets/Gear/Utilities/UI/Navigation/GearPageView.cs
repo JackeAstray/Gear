@@ -66,8 +66,28 @@ namespace Gear.Utilities.UI.Navigation
             get => backButton;
             set { backButton = value; if (isActiveAndEnabled) Bind(); }
         }
-        public bool Horizontal { get => horizontal; set => horizontal = value; }
-        public bool AutoLayout { get => autoLayout; set => autoLayout = value; }
+        public bool Horizontal
+        {
+            get => horizontal;
+            set
+            {
+                horizontal = value;
+                if (autoLayout) LayoutPages();
+                if (CurrentIndex >= 0) GoTo(CurrentIndex, true);
+            }
+        }
+
+        public bool AutoLayout
+        {
+            get => autoLayout;
+            set
+            {
+                autoLayout = value;
+                if (autoLayout) LayoutPages();
+                if (CurrentIndex >= 0) GoTo(CurrentIndex, true);
+            }
+        }
+
         public float PagePadding
         {
             get => pagePadding;
@@ -75,9 +95,20 @@ namespace Gear.Utilities.UI.Navigation
             {
                 pagePadding = Mathf.Max(0f, value);
                 if (autoLayout) LayoutPages();
+                if (CurrentIndex >= 0) GoTo(CurrentIndex, true);
             }
         }
-        public Vector2 PageSizeOverride { get => pageSizeOverride; set => pageSizeOverride = value; }
+
+        public Vector2 PageSizeOverride
+        {
+            get => pageSizeOverride;
+            set
+            {
+                pageSizeOverride = value;
+                if (autoLayout) LayoutPages();
+                if (CurrentIndex >= 0) GoTo(CurrentIndex, true);
+            }
+        }
         public float TransitionDuration { get => transitionDuration; set => transitionDuration = Mathf.Max(0f, value); }
 
         public event Action<int> PageChanged;

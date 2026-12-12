@@ -50,7 +50,11 @@ namespace Gear.Utilities.UI.Widgets
         public float MinGap
         {
             get => minGap;
-            set => minGap = Mathf.Max(0f, value);
+            set
+            {
+                minGap = Mathf.Max(0f, value);
+                SetValues(low, high, false);
+            }
         }
 
         private void OnEnable()

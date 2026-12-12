@@ -98,6 +98,12 @@ namespace Gear.Utilities.UI.Widgets
             if (holding) CancelHold();
         }
 
+        public override void OnDeselect(BaseEventData eventData)
+        {
+            base.OnDeselect(eventData);
+            if (holding) CancelHold();
+        }
+
         public override void OnSubmit(BaseEventData eventData)
         {
             StartHold();
