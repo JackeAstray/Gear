@@ -1,5 +1,3 @@
-﻿using Cysharp.Threading.Tasks;
-using System.Threading;
 using UnityEngine;
 
 namespace Gear.Framework.Runtime.Sound
@@ -14,7 +12,6 @@ namespace Gear.Framework.Runtime.Sound
         private const float ScheduledOffset = 0.02f;
 
         private AudioSource source;
-        private CancellationTokenSource recycleCts;
 
         private void Awake()
         {
@@ -73,20 +70,16 @@ namespace Gear.Framework.Runtime.Sound
             double scheduleTime = AudioSettings.dspTime + ScheduledOffset;
             source.PlayScheduled(scheduleTime);
 
-            // 取消旧的回收任务（置 null 防止 loop 路径下复用已 Dispose 的 CTS，
-            // 否则下一次 Processing 的 Cancel() 会抛 ObjectDisposedException）
-            recycleCts?.Cancel();
-            recycleCts?.Dispose();
-            recycleCts = null;
-
-            // 如果不是循环播放，则在播放结束后自动回收
-            if (!loop)
+            var system = SoundSystem.GetOrInstance();
+            if (loop)
             {
-                // 考虑音高和调度偏移对播放时长的影响
+                system.UntrackSfx(gameObject);
+            }
+            else
+            {
+                // 由 SoundSystem.Update 统一回收，避免每个短音效创建一个 UniTask。
                 float clipDuration = Mathf.Abs(pitch) > 0f ? audioClip.length / Mathf.Abs(pitch) : audioClip.length;
-                float scheduledOffset = ScheduledOffset;
-                recycleCts = new CancellationTokenSource();
-                RecycleAfterPlayingAsync(scheduledOffset + clipDuration, recycleCts.Token).Forget();
+                system.TrackSfx(gameObject, ScheduledOffset + clipDuration);
             }
         }
 
@@ -102,27 +95,10 @@ namespace Gear.Framework.Runtime.Sound
             }
         }
 
-        /// <summary>
-        /// 异步等待音频播放完成后回收对象（UniTask 零 GC）
-        /// </summary>
-        private async UniTaskVoid RecycleAfterPlayingAsync(float duration, CancellationToken ct)
-        {
-            // 等待音频播放完成（UniTask.Delay 零 GC，替代 WaitForSeconds）
-            bool canceled = await UniTask.Delay(System.TimeSpan.FromSeconds(duration), ignoreTimeScale: false, PlayerLoopTiming.Update, ct).SuppressCancellationThrow();
-            if (canceled) return;
-            // 回收对象
-            SoundSystem.GetOrInstance().Recycle(gameObject);
-        }
-
-        /// <summary>
-        /// 在对象被禁用时取消回收任务
-        /// </summary>
+        /// <summary>对象被禁用/回收时移除统一回收表中的条目。</summary>
         private void OnDisable()
         {
-            // 如果对象在播放完成前被禁用（例如，被回收），取消回收任务
-            recycleCts?.Cancel();
-            recycleCts?.Dispose();
-            recycleCts = null;
+            SoundSystem.GetOrInstance().UntrackSfx(gameObject);
         }
     }
 }

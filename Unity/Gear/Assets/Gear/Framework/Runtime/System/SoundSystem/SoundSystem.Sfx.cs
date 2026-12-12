@@ -24,7 +24,7 @@ namespace Gear.Framework.Runtime.Sound
         /// <param name="volume">音量（null 用全局设置）</param>
         /// <param name="pitch">音高</param>
         /// <param name="spatialBlend">3D 空间混合（0=纯 2D，1=纯 3D；>0 时未传 emitter 会在原点播放）</param>
-        public async UniTask PlaySfx(int index, Transform emitter = null, bool loop = false, float? volume = null, float pitch = 1f, float spatialBlend = 0f)
+        public async UniTask PlaySfx(int index, Transform emitter = null, bool loop = false, float? volume = null, float pitch = 1f, float spatialBlend = 0f, int priority = 0)
         {
             try
             {
@@ -49,6 +49,7 @@ namespace Gear.Framework.Runtime.Sound
                     // 但 cachedSfxPrefab/sfxRoot 仍需检查，否则 Spawn 访问 sfxRoot.transform 抛 NRE）
                     if (clip != null && cachedSfxPrefab != null && sfxRoot != null && IsInited)
                     {
+                        if (!EnsureSfxCapacity(priority)) return;
                         GameObject go = Spawn(cachedSfxPrefab);
                         if (go != null)
                         {
@@ -65,6 +66,7 @@ namespace Gear.Framework.Runtime.Sound
                             if (soundObj != null)
                             {
                                 float effectiveVolume = volume ?? GameOption.CurrentOption.sfxVolume;
+                                sfxPriorities[go] = priority;
                                 soundObj.Processing(clip, emitter, loop, effectiveVolume, GameOption.CurrentOption.sfxMuted, pitch, spatialBlend);
                             }
                             else
@@ -79,6 +81,82 @@ namespace Gear.Framework.Runtime.Sound
             {
                 Log.Error("PlaySfx 异常: {0}", ex.Message);
             }
+        }
+
+        /// <summary>注册非循环音效的到期时间，由 SoundSystem.Update 统一回收。</summary>
+        internal void TrackSfx(GameObject obj, float durationSeconds)
+        {
+            if (obj == null) return;
+            sfxStopTimes[obj] = Time.unscaledTime + Mathf.Max(0f, durationSeconds);
+        }
+
+        internal void UntrackSfx(GameObject obj)
+        {
+            if (obj == null) return;
+            sfxStopTimes.Remove(obj);
+            sfxPriorities.Remove(obj);
+        }
+
+        private void UpdateSfxLifetimes()
+        {
+            if (sfxStopTimes.Count == 0) return;
+            float now = Time.unscaledTime;
+            List<GameObject> due = null;
+
+            foreach (var pair in sfxStopTimes)
+            {
+                if (pair.Key == null)
+                {
+                    // Unity fake-null：直接从表里移除，不能进入 Recycle(due) 分支。
+                    sfxStopTimes.Remove(pair.Key);
+                    sfxPriorities.Remove(pair.Key);
+                    continue;
+                }
+                if (now >= pair.Value)
+                    (due ?? (due = GetSpawnedList())).Add(pair.Key);
+            }
+
+            if (due == null) return;
+            for (int i = 0; i < due.Count; i++)
+            {
+                GameObject obj = due[i];
+                if (obj == null)
+                {
+                    sfxStopTimes.Remove(obj);
+                    continue;
+                }
+                Recycle(obj);
+            }
+            due.Clear();
+        }
+
+        private bool EnsureSfxCapacity(int priority)
+        {
+            int cap = Mathf.Max(0, maxConcurrentSfx);
+            if (cap <= 0 || sfxObjects.Count < cap) return true;
+
+            GameObject victim = null;
+            int lowestPriority = int.MaxValue;
+            float earliestStop = float.MaxValue;
+
+            foreach (var pair in sfxObjects)
+            {
+                GameObject obj = pair.Key;
+                if (obj == null) continue;
+                sfxPriorities.TryGetValue(obj, out int p);
+                sfxStopTimes.TryGetValue(obj, out float stop);
+                if (p < lowestPriority || (p == lowestPriority && stop < earliestStop))
+                {
+                    lowestPriority = p;
+                    earliestStop = stop;
+                    victim = obj;
+                }
+            }
+
+            // 容量已满时优先淘汰低优先级；如果新音效优先级更低，仍然替换最旧实例。
+            if (victim == null) return false;
+            Recycle(victim);
+            return sfxObjects.Count < cap;
         }
 
         /// <summary>
@@ -150,6 +228,7 @@ namespace Gear.Framework.Runtime.Sound
         /// </summary>
         private bool IsBluetoothAudioActive()
         {
+            if (bluetoothAudioProbe != null) return bluetoothAudioProbe();
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {

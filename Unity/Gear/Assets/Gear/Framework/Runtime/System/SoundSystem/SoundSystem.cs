@@ -62,6 +62,8 @@ namespace Gear.Framework.Runtime.Sound
         public List<int> preloadAudioIndices = new List<int>();
         // 是否在 Init 时重配全局 AudioSettings
         public bool applyLowLatencyAudioSettings = true;
+        // 同时活跃的 SFX 上限；0 = 不限制
+        public int maxConcurrentSfx = 0;
 
         string poolPath = "Prefabs/Sound/SoundItem";
         int currentMusicIndex;
@@ -86,8 +88,14 @@ namespace Gear.Framework.Runtime.Sound
         // 可选 AudioMixer 总线；未配置时保持原有 source.volume 行为
         public AudioMixer musicMixer;
         public AudioMixer sfxMixer;
+        public AudioMixer uiMixer;
+        public AudioMixer voiceMixer;
         public AudioMixerGroup musicMixerGroup;
         public AudioMixerGroup sfxMixerGroup;
+        public AudioMixerGroup uiMixerGroup;
+        public AudioMixerGroup voiceMixerGroup;
+        /// <summary>可选蓝牙检测钩子；原生插件可注入，未注入时走平台默认。</summary>
+        public Func<bool> bluetoothAudioProbe;
         //预设对象池
         private Dictionary<GameObject, IObjectPool<GameObject>> pooledObjects = new Dictionary<GameObject, IObjectPool<GameObject>>();
         //生成对象池 特效
@@ -160,6 +168,14 @@ namespace Gear.Framework.Runtime.Sound
 
         // AudioSettings.Reset 是全局重配，重复 Init 不应反复触发设备重建
         private bool audioSettingsApplied;
+
+        // 非循环 SFX 的到期回收表：由 SoundSystem.Update 统一驱动，避免每个实例一个 UniTask
+        private readonly Dictionary<GameObject, float> sfxStopTimes = new Dictionary<GameObject, float>();
+        private readonly Dictionary<GameObject, int> sfxPriorities = new Dictionary<GameObject, int>();
+        public int ActiveSfxCount => sfxObjects.Count;
+        public int PooledSfxCount => CountAllPooled();
+        public int CachedAudioClipCount => audioClipCache != null ? audioClipCache.Count : 0;
+        public int CurrentMusicIndex => currentMusicIndex;
 
         // 缓存代次：Clear() 时自增。在途的 LoadAudioClipAndCacheAsync 写缓存前校验代次一致，
         // 避免 Clear 后旧任务完成时把已清空的缓存条目复活（LRU 节点缺失 → 永不驱逐、句柄永久泄漏）
@@ -238,10 +254,15 @@ namespace Gear.Framework.Runtime.Sound
                 applyLowLatencyAudioSettings = settings.applyLowLatencyAudioSettings;
                 preloadAudioIndices = new List<int>(settings.preloadAudioIndices);
                 startupPools = new List<StartupPool>(settings.startupPools);
+                maxConcurrentSfx = settings.maxConcurrentSfx;
                 musicMixer = settings.musicMixer;
                 musicMixerGroup = settings.musicMixerGroup;
                 sfxMixer = settings.sfxMixer;
                 sfxMixerGroup = settings.sfxMixerGroup;
+                uiMixer = settings.uiMixer;
+                uiMixerGroup = settings.uiMixerGroup;
+                voiceMixer = settings.voiceMixer;
+                voiceMixerGroup = settings.voiceMixerGroup;
             }
             catch (Exception ex)
             {
@@ -272,6 +293,8 @@ namespace Gear.Framework.Runtime.Sound
 
         public void Update(float logicTime, float realTime)
         {
+            UpdateSfxLifetimes();
+
             // 快速路径：无淡入淡出时直接返回，避免每帧无效检查
             if (fadeState == FadeState.None) return;
 
@@ -340,6 +363,8 @@ namespace Gear.Framework.Runtime.Sound
             sfxObjects.Clear();
             sfxSources.Clear();
             sfxItems.Clear();
+            sfxStopTimes.Clear();
+            sfxPriorities.Clear();
             lastSfxCleanupTime = -1f;
 
             // 停止音乐并释放 AudioSource

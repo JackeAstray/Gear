@@ -51,6 +51,8 @@
   新增可选 AudioMixer 总线（BGM/SFX 分组、音量 dB 映射、每池 AudioMixerGroup）、
   `StartupPool` 的 `maxSize`/`mixerGroup` 配置，并让 `AudioSettings.Reset` 只执行一次；
   补充 AudioMixerBus 单元测试；新增可选的 `SoundSystemSettings` 资产，集中配置淡入淡出、预热、对象池与 Mixer。
+  非循环 SFX 改为 SoundSystem 统一到期回收，增加并发 SFX 上限/优先级淘汰、UI/Voice 总线、
+  活跃 SFX 重路由、蓝牙检测注入点与 `Gear/开发与诊断/SoundSystem` 调试窗口。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /

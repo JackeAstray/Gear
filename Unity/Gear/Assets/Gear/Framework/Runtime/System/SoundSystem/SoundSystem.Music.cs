@@ -34,15 +34,41 @@ namespace Gear.Framework.Runtime.Sound
         /// 配置可选 AudioMixer 总线。建议在 Init 前调用；已创建的池会在下次 Get 时应用 SFX Group。
         /// </summary>
         public void ConfigureAudioMixers(AudioMixer music, AudioMixerGroup musicGroup,
-            AudioMixer sfx, AudioMixerGroup sfxGroup)
+            AudioMixer sfx, AudioMixerGroup sfxGroup,
+            AudioMixer ui = null, AudioMixerGroup uiGroup = null,
+            AudioMixer voice = null, AudioMixerGroup voiceGroup = null)
         {
             musicMixer = music;
             musicMixerGroup = musicGroup;
             sfxMixer = sfx;
             sfxMixerGroup = sfxGroup;
+            uiMixer = ui;
+            uiMixerGroup = uiGroup;
+            voiceMixer = voice;
+            voiceMixerGroup = voiceGroup;
 
             EnsureAudioSource();
             if (source != null) source.outputAudioMixerGroup = musicMixerGroup;
+        }
+
+        /// <summary>把当前所有活跃 SFX 立即重路由到指定 Mixer Group。</summary>
+        public void ApplySfxMixerGroup(AudioMixerGroup group)
+        {
+            sfxMixerGroup = group;
+            foreach (var pair in sfxSources)
+            {
+                if (pair.Value != null) pair.Value.outputAudioMixerGroup = group;
+            }
+        }
+
+        public void SetUiProperties(float volume, bool muted)
+        {
+            AudioMixerBus.SetBusVolume(uiMixer, AudioMixerBus.UiVolumeParam, muted ? 0f : volume);
+        }
+
+        public void SetVoiceProperties(float volume, bool muted)
+        {
+            AudioMixerBus.SetBusVolume(voiceMixer, AudioMixerBus.VoiceVolumeParam, muted ? 0f : volume);
         }
 
         /// <summary>

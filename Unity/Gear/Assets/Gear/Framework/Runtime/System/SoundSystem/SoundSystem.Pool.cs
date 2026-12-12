@@ -253,6 +253,7 @@ namespace Gear.Framework.Runtime.Sound
         /// <param name="obj"></param>
         public void Recycle(GameObject obj)
         {
+            UntrackSfx(obj);
             // fake-null 防护：对象已被销毁（如 emitter 销毁连带子对象销毁）时，不能把假 null 对象
             // 交给 ObjectPool.Release（collectionCheck 会抛异常），直接清扫字典残留
             if (obj == null)

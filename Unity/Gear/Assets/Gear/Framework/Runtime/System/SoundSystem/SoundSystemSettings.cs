@@ -15,6 +15,7 @@ namespace Gear.Framework.Runtime.Sound
         [Min(0f)] public float fadeDuration = 3f;
         [Min(0f)] public float minSfxRetriggerInterval = 0.05f;
         public bool applyLowLatencyAudioSettings = true;
+        [Min(0)] public int maxConcurrentSfx = 0;
         [Tooltip("启动时预热的 SoundConfig Number")]
         public List<int> preloadAudioIndices = new List<int>();
 
@@ -26,5 +27,9 @@ namespace Gear.Framework.Runtime.Sound
         public AudioMixerGroup musicMixerGroup;
         public AudioMixer sfxMixer;
         public AudioMixerGroup sfxMixerGroup;
+        public AudioMixer uiMixer;
+        public AudioMixerGroup uiMixerGroup;
+        public AudioMixer voiceMixer;
+        public AudioMixerGroup voiceMixerGroup;
     }
 }
