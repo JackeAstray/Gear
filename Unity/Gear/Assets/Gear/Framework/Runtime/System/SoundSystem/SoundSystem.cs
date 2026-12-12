@@ -78,6 +78,7 @@ namespace Gear.Framework.Runtime.Sound
         // 可选：遮挡时降低优先级
         public LayerMask occlusionMask;
         [Min(0)] public int occlusionPriorityPenalty = 25;
+        [Range(0f, 1f)] public float occlusionVolumeFactor = 0.6f;
 
         string poolPath = "Prefabs/Sound/SoundItem";
         int currentMusicIndex;
@@ -285,6 +286,7 @@ namespace Gear.Framework.Runtime.Sound
                 distancePriorityRange = settings.distancePriorityRange;
                 occlusionMask = settings.occlusionMask;
                 occlusionPriorityPenalty = settings.occlusionPriorityPenalty;
+                occlusionVolumeFactor = settings.occlusionVolumeFactor;
                 musicMixer = settings.musicMixer;
                 musicMixerGroup = settings.musicMixerGroup;
                 sfxMixer = settings.sfxMixer;

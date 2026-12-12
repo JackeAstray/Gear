@@ -44,8 +44,17 @@ namespace Gear.EditorTools.Sound
                 if (GUILayout.Button("停止音乐")) sound.StopMusic();
             }
 
-            if (!sound.IsInited)
+            if (sound.IsInited)
+            {
+                if (GUILayout.Button("压力测试：连续 PlaySfx 100 次"))
+                {
+                    for (int i = 0; i < 100; i++) _ = sound.PlaySfx(300001);
+                }
+            }
+            else
+            {
                 EditorGUILayout.HelpBox("SoundSystem 尚未 Init；上面是当前静态状态。", MessageType.Info);
+            }
 
             if (GUILayout.Button("刷新")) Repaint();
 

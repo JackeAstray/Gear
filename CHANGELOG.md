@@ -61,6 +61,8 @@
 - **本地化旧链路移除**：删除 `LanguagesConfig.xlsx`、`LanguagesConfig`/`LanguagesContainer` 生成类与资产、
   `LanguagesContainer` 运行时 fallback，以及 `LocalizationTableBuilder` 旧容器转换；`LocalizationTable`
   成为唯一语言数据源，Excel 工具继续保留给 `SoundConfig` 和通用表。
+- **SFX 遮挡衰减**：新增 `occlusionVolumeFactor`，被遮挡音效除降低优先级外还会按比例降低音量；
+  调试窗口增加连续 PlaySfx 压测按钮。
 - **导航控件状态色**：`GearTabGroup` / `GearStepper` / `GearPageView` 切换时重新应用
   active/inactive tint，Tab、步骤指示器和页码圆点不再停留在初始项颜色。
 - **导航控件标签**：`ShowcaseCardTheme` 跳过 `GearTabGroup` / `GearStepper` /

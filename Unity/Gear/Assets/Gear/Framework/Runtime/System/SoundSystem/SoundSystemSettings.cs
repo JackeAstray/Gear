@@ -20,6 +20,7 @@ namespace Gear.Framework.Runtime.Sound
         [Min(1f)] public float distancePriorityRange = 30f;
         public LayerMask occlusionMask;
         [Min(0)] public int occlusionPriorityPenalty = 25;
+        [Range(0f, 1f)] public float occlusionVolumeFactor = 0.6f;
         [Tooltip("启动时预热的 SoundConfig Number")]
         public List<int> preloadAudioIndices = new List<int>();
 

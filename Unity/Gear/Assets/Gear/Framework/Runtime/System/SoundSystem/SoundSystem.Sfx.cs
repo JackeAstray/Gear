@@ -56,7 +56,8 @@ namespace Gear.Framework.Runtime.Sound
                     // 但 cachedSfxPrefab/sfxRoot 仍需检查，否则 Spawn 访问 sfxRoot.transform 抛 NRE）
                     if (clip != null && cachedSfxPrefab != null && sfxRoot != null && IsInited)
                     {
-                        priority = ResolvePriority(priority, emitter);
+                        bool occluded;
+                        priority = ResolvePriority(priority, emitter, out occluded);
                         if (!EnsureSfxCapacity(priority)) return;
                         GameObject go = Spawn(cachedSfxPrefab);
                         if (go != null)
@@ -74,6 +75,7 @@ namespace Gear.Framework.Runtime.Sound
                             if (soundObj != null)
                             {
                                 float effectiveVolume = volume ?? GameOption.CurrentOption.sfxVolume;
+                                if (occluded) effectiveVolume *= Mathf.Clamp01(occlusionVolumeFactor);
                                 sfxPriorities[go] = priority;
                                 AudioMixerGroup busGroup = bus == SoundBus.Ui ? uiMixerGroup
                                     : bus == SoundBus.Voice ? voiceMixerGroup : sfxMixerGroup;
@@ -104,8 +106,9 @@ namespace Gear.Framework.Runtime.Sound
             return Mathf.Clamp(Mathf.RoundToInt(t * Mathf.Max(0, maxPriority)), 0, Mathf.Max(0, maxPriority));
         }
 
-        private int ResolvePriority(int explicitPriority, Transform emitter)
+        private int ResolvePriority(int explicitPriority, Transform emitter, out bool occluded)
         {
+            occluded = false;
             if (!useDistancePriority || emitter == null) return explicitPriority;
 
             if (listenerTransform == null)
@@ -119,6 +122,7 @@ namespace Gear.Framework.Runtime.Sound
             if (occlusionMask.value != 0 &&
                 Physics.Linecast(listenerTransform.position, emitter.position, occlusionMask, QueryTriggerInteraction.Ignore))
             {
+                occluded = true;
                 priority -= Mathf.Max(0, occlusionPriorityPenalty);
             }
             return priority;
