@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Gear.Utilities.UI.ImageExtensions;
 using Gear.Utilities.UI.Interaction;
+using Gear.Utilities.UI.Widgets;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,6 +32,8 @@ namespace Gear.UI.Showcase
             {
                 TMP_Text text = texts[i];
                 if (text == null || text.GetComponent<GearThemeColorTarget>() != null) continue;
+                // 日历自己按日期状态控制文字色（今天/选中/补位），不要再被通用 Text 覆盖。
+                if (text.GetComponentInParent<GearCalendar>() != null) continue;
                 if (HasSaturatedAncestor(text.transform)) continue;
                 Bind(text, "Text");
             }
