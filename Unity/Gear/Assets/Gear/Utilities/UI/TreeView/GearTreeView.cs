@@ -18,6 +18,7 @@ namespace Gear.Utilities.UI.TreeView
         [SerializeField] private ScrollRect scrollRect;
         [SerializeField] private RectTransform viewport;
         [SerializeField] private RectTransform content;
+        [SerializeField] private GearTreeRow rowPrefab;
         [SerializeField, Min(18f)] private float rowHeight = 32f;
         [SerializeField, Min(0f)] private float indentStep = 18f;
 
@@ -42,6 +43,13 @@ namespace Gear.Utilities.UI.TreeView
         public int VisibleCount => visible.Count;
         public RectTransform Content => content;
         public ScrollRect ScrollRect => scrollRect;
+
+        /// <summary>行模板；为 null 时使用内置运行时行（仅作为兜底）。</summary>
+        public GearTreeRow RowPrefab
+        {
+            get => rowPrefab;
+            set => rowPrefab = value;
+        }
 
         public event Action<GearTreeNode> SelectionChanged;
         public event Action<GearTreeNode> NodeActivated;
@@ -242,7 +250,11 @@ namespace Gear.Utilities.UI.TreeView
         {
             while (rows.Count < count)
             {
-                rows.Add(GearTreeRow.Create(this, content, Mathf.Max(18f, rowHeight), Mathf.Max(0f, indentStep)));
+                GearTreeRow row = rowPrefab != null
+                    ? Instantiate(rowPrefab, content)
+                    : GearTreeRow.Create(this, content, Mathf.Max(18f, rowHeight), Mathf.Max(0f, indentStep));
+                if (rowPrefab != null) row.Configure(this, Mathf.Max(0f, indentStep));
+                rows.Add(row);
             }
         }
 

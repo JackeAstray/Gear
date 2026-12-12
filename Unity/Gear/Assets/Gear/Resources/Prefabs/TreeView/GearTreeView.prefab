@@ -51,5 +51,6 @@ MonoBehaviour:
   scrollRect: {fileID: 0}
   viewport: {fileID: 0}
   content: {fileID: 0}
+  rowPrefab: {fileID: 6800430293899980135, guid: af1353fd3854f494986c5aa6e16cdc33, type: 3}
   rowHeight: 32
   indentStep: 18

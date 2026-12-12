@@ -27,7 +27,9 @@ tree.Select("child", true);
 
 - `GearTreeNode` 持有稳定 ID、Label、Payload、Icon 和只读子节点列表。
 - `GearTreeView` 保存展开/选中状态，不污染业务数据。
-- 行对象由 `GearTreeRow` 运行时创建并池化复用，使用 `ImageEx`、`ImageExThemeAsset` 配色。
+- 行对象由 `GearTreeRow` prefab 实例化并池化复用；修改
+  `Assets/Gear/Resources/Prefabs/TreeView/GearTreeRow.prefab` 即可统一调整行外观。
+- 使用 `ImageEx`、`ImageExThemeAsset` 配色。
 - 没有配置 ScrollRect 时自动生成 Viewport/Content；也可以手动指定 `scrollRect`、`viewport`、`content`。
 
 ## 生命周期

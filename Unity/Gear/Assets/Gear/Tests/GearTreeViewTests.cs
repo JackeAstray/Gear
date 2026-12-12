@@ -120,6 +120,18 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void RowPrefab_IsUsedWhenAssigned()
+        {
+            GearTreeRow prefab = Resources.Load<GearTreeRow>("Prefabs/TreeView/GearTreeRow");
+            Assert.IsNotNull(prefab, "GearTreeRow prefab missing");
+            tree.RowPrefab = prefab;
+            tree.SetRoots(new[] { new GearTreeNode("a", "A") });
+
+            Assert.AreEqual(1, tree.Content.childCount);
+            Assert.IsNotNull(tree.Content.GetChild(0).GetComponent<GearTreeRow>());
+        }
+
+        [Test]
         public void FindNode_ReturnsCollapsedNodes()
         {
             var a = new GearTreeNode("a", "A");

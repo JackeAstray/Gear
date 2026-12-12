@@ -14,15 +14,16 @@ namespace Gear.Utilities.UI.TreeView
     public sealed class GearTreeRow : MonoBehaviour,
         IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, ISubmitHandler
     {
+        [SerializeField] private ImageEx background;
+        [SerializeField] private TextMeshProUGUI label;
+        [SerializeField] private TextMeshProUGUI chevron;
+        [SerializeField] private Button expandButton;
+        [SerializeField] private RectTransform indent;
+        [SerializeField] private LayoutElement indentLayout;
+        [SerializeField] private ImageEx icon;
+
         private GearTreeView owner;
         private GearTreeNode node;
-        private ImageEx background;
-        private TextMeshProUGUI label;
-        private TextMeshProUGUI chevron;
-        private Button expandButton;
-        private RectTransform indent;
-        private LayoutElement indentLayout;
-        private ImageEx icon;
         private float indentStep;
         private bool selected;
         private bool hovered;
@@ -37,10 +38,39 @@ namespace Gear.Utilities.UI.TreeView
             go.transform.SetParent(parent, false);
 
             GearTreeRow row = go.AddComponent<GearTreeRow>();
-            row.owner = owner;
-            row.indentStep = indentStep;
+            row.Configure(owner, indentStep);
             row.BuildVisuals(rowHeight);
             return row;
+        }
+
+        /// <summary>绑定所属 TreeView 与缩进步长；prefab 实例由 GearTreeView 调用。</summary>
+        internal void Configure(GearTreeView view, float step)
+        {
+            owner = view;
+            indentStep = step;
+            EnsureRefs();
+        }
+
+        private void Awake()
+        {
+            EnsureRefs();
+            if (expandButton != null) expandButton.onClick.AddListener(OnExpandClicked);
+        }
+
+        private void EnsureRefs()
+        {
+            if (background == null) background = GetComponent<ImageEx>();
+            if (indent == null) indent = transform.Find("Indent") as RectTransform;
+            if (indentLayout == null && indent != null) indentLayout = indent.GetComponent<LayoutElement>();
+            if (expandButton == null)
+            {
+                Transform expand = transform.Find("Expand");
+                if (expand != null) expandButton = expand.GetComponent<Button>();
+            }
+            if (chevron == null && expandButton != null)
+                chevron = expandButton.transform.Find("Arrow")?.GetComponent<TextMeshProUGUI>();
+            if (label == null) label = transform.Find("Label")?.GetComponent<TextMeshProUGUI>();
+            if (icon == null) icon = transform.Find("Icon")?.GetComponent<ImageEx>();
         }
 
         private void BuildVisuals(float rowHeight)
@@ -124,10 +154,11 @@ namespace Gear.Utilities.UI.TreeView
             hovered = false;
             if (node == null) return;
 
-            indentLayout.preferredWidth = Mathf.Max(0, depth) * indentStep;
-            label.text = node.Label;
-            chevron.text = isExpanded ? "\u25BE" : "\u25B8";
-            expandButton.gameObject.SetActive(node.HasChildren);
+            if (indentLayout != null)
+                indentLayout.preferredWidth = Mathf.Max(0, depth) * indentStep;
+            if (label != null) label.text = node.Label;
+            if (chevron != null) chevron.text = isExpanded ? "\u25BE" : "\u25B8";
+            if (expandButton != null) expandButton.gameObject.SetActive(node.HasChildren);
 
             if (icon != null)
             {
