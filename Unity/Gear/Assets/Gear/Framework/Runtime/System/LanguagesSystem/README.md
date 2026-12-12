@@ -39,3 +39,11 @@ text.SetNumber(100001); // legacy
 ```
 
 `LanguagesContainer` is kept only as a migration fallback when no `LocalizationTable` exists.
+
+## Assets and workflow
+
+- `LocalizedAudio` / `LocalizedPrefab` / `LocalizedVideo` load from
+  `Resources/Localization/Assets/{locale}/{key}`.
+- `LocalizationAssetLoader.LoadAsync<T>` uses Addressables when available, then falls back to Resources.
+- `GearRTLMirror` mirrors a layout for RTL locales and unmirrors TMP text.
+- `Gear/Localization/Export CSV...` / `Import CSV...` provide the translation workflow.

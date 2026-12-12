@@ -6,6 +6,7 @@ using R3;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
 using TMPro;
 using UnityEngine;
 
@@ -288,6 +289,12 @@ namespace Gear.Framework.Runtime.Languages
         public string FormatDate(DateTime value, string format = "d")
         {
             return LocalizationFormatter.FormatDate(value, Locale, format);
+        }
+
+        public UniTask<T> LoadAssetAsync<T>(string assetKey, CancellationToken ct = default)
+            where T : UnityEngine.Object
+        {
+            return LocalizationAssetLoader.LoadAsync<T>(assetKey, Locale, ct);
         }
 
         /// <summary>当前 locale 的字体；缺失时按 fallback 链回退。</summary>

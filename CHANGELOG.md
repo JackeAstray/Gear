@@ -24,7 +24,9 @@
   TMP RTL；`Validate Keys` 扩展扫描场景与 `UISprite` 资源 Key；新增
   `LocalizedAudio`（按 locale 加载音频）、`LocalizedPrefab`（按 locale 加载 prefab），
   并在 Excel 生成 LanguagesContainer 后自动重建 `LocalizationTable`；校验菜单新增
-  `LocalizedAudio`/`LocalizedPrefab` 资源检查和语言覆盖率报告；补充数据层测试。
+  `LocalizedAudio`/`LocalizedPrefab` 资源检查和语言覆盖率报告；新增 `LocalizedVideo`、
+  Addressables 优先的 `LocalizationAssetLoader.LoadAsync`、RTL 布局镜像 `GearRTLMirror`、
+  CSV 导入导出工作流；补充数据层测试。
 - **TreeView 重设计**：删除旧 `TreeView` / `TreeViewData` / `TreeViewNode`、旧 prefab 与
   `TreeView Example` 场景；新增数据驱动的 `GearTreeView` / `GearTreeNode` / `GearTreeRow`，
   展开/选中状态与业务数据分离，行模板改为可编辑的 `GearTreeRow.prefab` 并池化复用，
