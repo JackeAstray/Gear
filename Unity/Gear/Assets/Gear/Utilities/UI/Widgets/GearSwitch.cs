@@ -53,25 +53,25 @@ namespace Gear.Utilities.UI.Widgets
         public Vector2 OffPosition
         {
             get => offPosition;
-            set => offPosition = value;
+            set { offPosition = value; ApplyImmediate(); }
         }
 
         public Vector2 OnPosition
         {
             get => onPosition;
-            set => onPosition = value;
+            set { onPosition = value; ApplyImmediate(); }
         }
 
         public Color OffColor
         {
             get => offColor;
-            set => offColor = value;
+            set { offColor = value; ApplyImmediate(); }
         }
 
         public Color OnColor
         {
             get => onColor;
-            set => onColor = value;
+            set { onColor = value; ApplyImmediate(); }
         }
 
         private void OnEnable()
@@ -88,6 +88,7 @@ namespace Gear.Utilities.UI.Widgets
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (eventData != null && eventData.button != PointerEventData.InputButton.Left) return;
             Toggle();
         }
 

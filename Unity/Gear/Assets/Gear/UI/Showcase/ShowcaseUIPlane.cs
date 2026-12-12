@@ -72,14 +72,6 @@ namespace Gear.UI.Showcase
             LoadCatalog();
         }
 
-        /// <summary>场景根上的预制体实例没有 UISystem 开窗流程，Start 时补一次初始化。</summary>
-        private void Start()
-        {
-            if (!Application.isPlaying) return;
-            if (transform.parent != null || IsInitialized) return;
-            ActivateInScene();
-        }
-
         public override void OnOpen()
         {
             base.OnOpen();
@@ -89,36 +81,6 @@ namespace Gear.UI.Showcase
                 SelectPage(catalog.Pages.Count > 0 ? catalog.Pages[0].id : null);
             else
                 RefreshGrid();
-        }
-
-        private bool sceneActivated;
-
-        /// <summary>场景里直接放预制体实例时调用：只做布局绑定与目录加载，不创建 UIFocusScope/不开窗。</summary>
-        public void ActivateInScene()
-        {
-            if (IsInitialized || sceneActivated) return;
-            sceneActivated = true;
-
-            if (transform is RectTransform rect)
-            {
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = Vector2.one;
-                rect.offsetMin = Vector2.zero;
-                rect.offsetMax = Vector2.zero;
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.localScale = Vector3.one;
-            }
-
-            EnsureEventSystem();
-            OnInit();
-        }
-
-        private static void EnsureEventSystem()
-        {
-            if (EventSystem.current != null) return;
-            var eventSystem = new GameObject("Event System", typeof(EventSystem),
-                typeof(InputSystemUIInputModule));
-            eventSystem.transform.SetParent(null, false);
         }
 
         public override void OnClose()

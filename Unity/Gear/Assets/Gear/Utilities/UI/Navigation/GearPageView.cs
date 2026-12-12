@@ -55,8 +55,17 @@ namespace Gear.Utilities.UI.Navigation
         public bool EnableDrag { get => enableDrag; set => enableDrag = value; }
         public bool IsDragging { get; private set; }
 
-        public Button NextButton { get => nextButton; set => nextButton = value; }
-        public Button BackButton { get => backButton; set => backButton = value; }
+        public Button NextButton
+        {
+            get => nextButton;
+            set { nextButton = value; if (isActiveAndEnabled) Bind(); }
+        }
+
+        public Button BackButton
+        {
+            get => backButton;
+            set { backButton = value; if (isActiveAndEnabled) Bind(); }
+        }
         public bool Horizontal { get => horizontal; set => horizontal = value; }
         public bool AutoLayout { get => autoLayout; set => autoLayout = value; }
         public float PagePadding

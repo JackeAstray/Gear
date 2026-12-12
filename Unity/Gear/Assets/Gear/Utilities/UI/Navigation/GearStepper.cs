@@ -54,8 +54,17 @@ namespace Gear.Utilities.UI.Navigation
             set => canContinue = value;
         }
 
-        public Button NextButton { get => nextButton; set => nextButton = value; }
-        public Button BackButton { get => backButton; set => backButton = value; }
+        public Button NextButton
+        {
+            get => nextButton;
+            set { nextButton = value; if (isActiveAndEnabled) { Unbind(); Bind(); } }
+        }
+
+        public Button BackButton
+        {
+            get => backButton;
+            set { backButton = value; if (isActiveAndEnabled) { Unbind(); Bind(); } }
+        }
 
         public event Action<int> StepChanged;
         public event Action Completed;
