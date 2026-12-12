@@ -60,6 +60,19 @@ namespace Gear.EditorTools.Localization
 
             int checkedTexts = 0;
             int checkedSprites = 0;
+            int checkedAudios = 0;
+            int checkedPrefabs = 0;
+
+            if (keysByLocale.TryGetValue("zh-cn", out HashSet<string> baseKeys))
+            {
+                foreach (var pair in keysByLocale)
+                {
+                    int missing = 0;
+                    foreach (string key in baseKeys)
+                        if (!pair.Value.Contains(key)) missing++;
+                    Debug.Log($"[Localization] coverage {pair.Key}: {baseKeys.Count - missing}/{baseKeys.Count}, missing {missing}");
+                }
+            }
 
             string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Gear" });
             for (int i = 0; i < prefabGuids.Length; i++)
@@ -67,7 +80,8 @@ namespace Gear.EditorTools.Localization
                 string path = AssetDatabase.GUIDToAssetPath(prefabGuids[i]);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (prefab == null) continue;
-                Scan(path, prefab, allKeys, keysByLocale, ref checkedTexts, ref checkedSprites, ref errors);
+                Scan(path, prefab, allKeys, keysByLocale, ref checkedTexts, ref checkedSprites,
+                    ref checkedAudios, ref checkedPrefabs, ref errors);
             }
 
             string[] sceneGuids = AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Gear" });
@@ -88,17 +102,19 @@ namespace Gear.EditorTools.Localization
                     checkedScenes++;
                     GameObject[] roots = scene.GetRootGameObjects();
                     for (int j = 0; j < roots.Length; j++)
-                        Scan(path, roots[j], allKeys, keysByLocale, ref checkedTexts, ref checkedSprites, ref errors);
+                        Scan(path, roots[j], allKeys, keysByLocale, ref checkedTexts, ref checkedSprites,
+                        ref checkedAudios, ref checkedPrefabs, ref errors);
                 }
 
                 if (opened) EditorSceneManager.CloseScene(scene, true);
             }
 
-            Debug.Log($"[Localization] 校验完成：{tableGuids.Length} 张表，{checkedScenes} 个场景，{checkedTexts} 个 UIText，{checkedSprites} 个 UISprite，错误 {errors} 个。");
+            Debug.Log($"[Localization] 校验完成：{tableGuids.Length} 张表，{checkedScenes} 个场景，{checkedTexts} 个 UIText，{checkedSprites} 个 UISprite，{checkedAudios} 个 LocalizedAudio，{checkedPrefabs} 个 LocalizedPrefab，错误 {errors} 个。");
         }
 
         private static void Scan(string path, GameObject root, HashSet<string> allKeys,
-            Dictionary<string, HashSet<string>> keysByLocale, ref int checkedTexts, ref int checkedSprites, ref int errors)
+            Dictionary<string, HashSet<string>> keysByLocale, ref int checkedTexts, ref int checkedSprites,
+            ref int checkedAudios, ref int checkedPrefabs, ref int errors)
         {
             var texts = root.GetComponentsInChildren<UIText>(true);
             for (int j = 0; j < texts.Length; j++)
@@ -139,6 +155,42 @@ namespace Gear.EditorTools.Localization
                     Debug.LogWarning($"[Localization] {path} 的 UISprite 资源 Key 未找到: {assetKey}", sprites[j]);
                 }
             }
+
+            var audios = root.GetComponentsInChildren<LocalizedAudio>(true);
+            for (int j = 0; j < audios.Length; j++)
+            {
+                var serialized = new SerializedObject(audios[j]);
+                string assetKey = serialized.FindProperty("assetKey")?.stringValue;
+                if (string.IsNullOrEmpty(assetKey)) continue;
+                checkedAudios++;
+                if (!HasResource(keysByLocale, assetKey, typeof(AudioClip)))
+                    Debug.LogWarning($"[Localization] {path} 的 LocalizedAudio Key 未找到: {assetKey}", audios[j]);
+            }
+
+            var localizedPrefabs = root.GetComponentsInChildren<LocalizedPrefab>(true);
+            for (int j = 0; j < localizedPrefabs.Length; j++)
+            {
+                var serialized = new SerializedObject(localizedPrefabs[j]);
+                string assetKey = serialized.FindProperty("assetKey")?.stringValue;
+                if (string.IsNullOrEmpty(assetKey)) continue;
+                checkedPrefabs++;
+                if (!HasResource(keysByLocale, assetKey, typeof(GameObject)))
+                    Debug.LogWarning($"[Localization] {path} 的 LocalizedPrefab Key 未找到: {assetKey}", localizedPrefabs[j]);
+            }
+        }
+
+        private static bool HasResource(Dictionary<string, HashSet<string>> locales, string assetKey, Type type)
+        {
+            foreach (string locale in locales.Keys)
+            {
+                string resourcePath = "Localization/Assets/" + locale + "/" + assetKey;
+                if (type == typeof(AudioClip))
+                {
+                    if (UnityEngine.Resources.Load<AudioClip>(resourcePath) != null) return true;
+                }
+                else if (UnityEngine.Resources.Load<GameObject>(resourcePath) != null) return true;
+            }
+            return false;
         }
     }
 }
