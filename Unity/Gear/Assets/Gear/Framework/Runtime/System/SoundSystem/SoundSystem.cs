@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
+using Unity.Profiling;
 using UnityEngine.Audio;
 using UnityEngine.Pool;
 using UnityEngine.Rendering;
@@ -195,6 +196,8 @@ namespace Gear.Framework.Runtime.Sound
         private readonly Dictionary<GameObject, float> sfxStopTimes = new Dictionary<GameObject, float>();
         private readonly Dictionary<GameObject, int> sfxPriorities = new Dictionary<GameObject, int>();
         private Transform listenerTransform;
+        private static readonly ProfilerMarker updateSfxLifetimesMarker = new ProfilerMarker("SoundSystem.UpdateSfxLifetimes");
+        private static readonly ProfilerMarker evictSfxMarker = new ProfilerMarker("SoundSystem.EvictSfx");
         public int ActiveSfxCount => sfxObjects.Count;
         public int PooledSfxCount => CountAllPooled();
         public int CachedAudioClipCount => audioClipCache != null ? audioClipCache.Count : 0;

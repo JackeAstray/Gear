@@ -141,6 +141,8 @@ namespace Gear.Framework.Runtime.Sound
         private void UpdateSfxLifetimes()
         {
             if (sfxStopTimes.Count == 0) return;
+            using (updateSfxLifetimesMarker.Auto())
+            {
             float now = Time.unscaledTime;
             List<GameObject> due = null;
 
@@ -169,12 +171,14 @@ namespace Gear.Framework.Runtime.Sound
                 Recycle(obj);
             }
             due.Clear();
+            }
         }
 
         private bool EnsureSfxCapacity(int priority)
         {
             int cap = Mathf.Max(0, maxConcurrentSfx);
             if (cap <= 0 || sfxObjects.Count < cap) return true;
+            using var _ = evictSfxMarker.Auto();
 
             GameObject victim = null;
             int lowestPriority = int.MaxValue;
