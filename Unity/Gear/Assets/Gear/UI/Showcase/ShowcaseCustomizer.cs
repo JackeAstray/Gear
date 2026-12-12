@@ -50,11 +50,62 @@ namespace Gear.UI.Showcase
         private void OnEnable()
         {
             Hook();
+            ApplyThemeChrome();
         }
 
         private void OnDisable()
         {
             Unhook();
+        }
+
+        /// <summary>面板与滑杆也跟随主题；否则 light 下 Customize FX 仍是深色。</summary>
+        private void ApplyThemeChrome()
+        {
+            Bind(graphic: GetComponent<ImageEx>(), token: "SurfaceRaised");
+
+            BindText(transform, "Title", "Text");
+            BindText(transform, "OutlineLabel", "TextSecondary");
+            BindText(transform, "GlowLabel", "TextSecondary");
+            BindText(transform, "Inner ShadowLabel", "TextSecondary");
+            BindText(transform, "GradientLabel", "TextSecondary");
+
+            Bind(outlineValue, "Text");
+            Bind(glowValue, "Text");
+            Bind(innerShadowValue, "Text");
+            Bind(gradientValue, "Text");
+
+            BindSlider(outlineSlider);
+            BindSlider(glowSlider);
+            BindSlider(innerShadowSlider);
+            BindSlider(gradientSlider);
+
+            if (resetButton != null)
+            {
+                Bind(resetButton.targetGraphic, "SurfaceRaised");
+                Bind(resetButton.GetComponentInChildren<TMP_Text>(), "Text");
+            }
+        }
+
+        private static void BindSlider(Slider slider)
+        {
+            if (slider == null) return;
+            Bind(slider.targetGraphic, "SurfaceRaised");
+            Bind(slider.fillRect != null ? slider.fillRect.GetComponent<Graphic>() : null, "Accent");
+            Bind(slider.handleRect != null ? slider.handleRect.GetComponent<Graphic>() : null, "Surface");
+        }
+
+        private static void BindText(Transform root, string path, string token)
+        {
+            if (root == null) return;
+            Bind(root.Find(path)?.GetComponent<TMP_Text>(), token);
+        }
+
+        private static void Bind(Graphic graphic, string token)
+        {
+            if (graphic == null) return;
+            GearThemeColorTarget target = graphic.GetComponent<GearThemeColorTarget>();
+            if (target == null) target = graphic.gameObject.AddComponent<GearThemeColorTarget>();
+            target.Configure(token, graphic);
         }
 
         private void Hook()

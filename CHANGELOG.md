@@ -21,6 +21,9 @@
 
 ### Fixed
 
+- **Light 主题覆盖**：ShowcaseCustomizer 的面板/滑杆/标签/Reset 按钮，以及控制类展示卡
+  （widgets/data/motion/overlays/text）和其详情页的深色面板、按钮 tint、文字统一跟随主题；
+  shape/material/effects 的 effect preview 按设计保留原色。
 - **展厅控件可见性/裁切**：Dropdown 选项文本改用 OverlayText 主题色，浅色主题下不再白字
   隐形；ListView 行文本挂主题色目标；PageView 自动给 viewport 补 RectMask2D，邻页不再从
   边距露出；Neon 自定义描边调宽时跟随填充渐变，避免出现黑色描边。

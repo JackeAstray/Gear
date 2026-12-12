@@ -43,6 +43,8 @@ namespace Gear.UI.Showcase
                 ClampCardText(instance.transform, "CardTitle");
                 ClampCardText(instance.transform, "CardDescription");
                 cardInstances.Add(instance);
+                if (ShowcaseCardTheme.IsControlPage(entry.pageId))
+                    instance.AddComponent<ShowcaseThemeTarget>().Configure(entry.pageId);
             }
             else
             {

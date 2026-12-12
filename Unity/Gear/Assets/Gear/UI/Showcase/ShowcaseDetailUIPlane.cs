@@ -123,7 +123,7 @@ namespace Gear.UI.Showcase
 
             if (titleLabel != null) titleLabel.text = args.Title;
             if (descriptionLabel != null) descriptionLabel.text = args.Description;
-            ShowCard(args.CardPrefab);
+            ShowCard(args.CardPrefab, args.PageId);
         }
 
         public override void OnOpen()
@@ -140,7 +140,7 @@ namespace Gear.UI.Showcase
         {
             base.OnClose();
             if (customizer != null) customizer.gameObject.SetActive(false);
-            ShowCard(null);
+            ShowCard(null, null);
         }
 
         private void BuildWindow()
@@ -204,7 +204,7 @@ namespace Gear.UI.Showcase
             firstSelected = closeButton.gameObject;
         }
 
-        private void ShowCard(GameObject prefab)
+        private void ShowCard(GameObject prefab, string pageId)
         {
             if (cardInstance != null)
             {
@@ -217,6 +217,8 @@ namespace Gear.UI.Showcase
 
             cardInstance = Instantiate(prefab, previewHost);
             ShowcaseUIFactory.ApplyCardLayer(cardInstance);
+            if (ShowcaseCardTheme.IsControlPage(pageId))
+                cardInstance.AddComponent<ShowcaseThemeTarget>().Configure(pageId);
             RectTransform rect = (RectTransform)cardInstance.transform;
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
