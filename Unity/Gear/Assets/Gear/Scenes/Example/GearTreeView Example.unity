@@ -207,6 +207,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2553152688192916220, guid: e60fa37a78eb5b245af40aa9cf99275f, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2988772472536571134, guid: e60fa37a78eb5b245af40aa9cf99275f, type: 3}
       propertyPath: m_Name
       value: GearTreeView

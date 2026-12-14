@@ -74,7 +74,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -173,10 +173,10 @@ RectTransform:
   - {fileID: 3095390495527352139}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 61, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8547569935302501512
 CanvasRenderer:
@@ -246,6 +246,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -461,6 +462,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -469,6 +472,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &7267968877530795224
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -548,6 +552,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &478338711455733232
 GameObject:
   m_ObjectHideFlags: 0
@@ -622,7 +627,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -721,10 +726,10 @@ RectTransform:
   - {fileID: 4127992432106776271}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 145, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &656365926988318631
 CanvasRenderer:
@@ -794,6 +799,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -1009,6 +1015,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -1017,6 +1025,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &3968489027309944004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1096,6 +1105,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &760836421755550547
 GameObject:
   m_ObjectHideFlags: 0
@@ -1170,7 +1180,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1307,7 +1317,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1406,10 +1416,10 @@ RectTransform:
   - {fileID: 7824951433757995114}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 271, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6968110051158488312
 CanvasRenderer:
@@ -1479,6 +1489,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -1694,6 +1705,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -1702,6 +1715,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &3630121317861092378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1781,6 +1795,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &1084086330646183324
 GameObject:
   m_ObjectHideFlags: 0
@@ -1817,10 +1832,10 @@ RectTransform:
   - {fileID: 1204108603379937580}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 229, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2385817295965159634
 CanvasRenderer:
@@ -1890,6 +1905,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -2105,6 +2121,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -2113,6 +2131,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &8378688022365990935
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2192,6 +2211,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &1564942596406590669
 GameObject:
   m_ObjectHideFlags: 0
@@ -2266,7 +2286,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -2365,10 +2385,10 @@ RectTransform:
   - {fileID: 4975225448321370171}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 61, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6009530018463503607
 CanvasRenderer:
@@ -2438,6 +2458,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -2653,6 +2674,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -2661,6 +2684,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &8607618083487527679
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2740,6 +2764,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &1660800151564137170
 GameObject:
   m_ObjectHideFlags: 0
@@ -2817,7 +2842,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -2959,6 +2984,7 @@ MonoBehaviour:
   pressed: {r: 0.8, g: 0.8, b: 0.8, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &1854937853761209864
 GameObject:
   m_ObjectHideFlags: 0
@@ -3033,7 +3059,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -3132,10 +3158,10 @@ RectTransform:
   - {fileID: 1183448005779073991}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 229, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2898523564067461162
 CanvasRenderer:
@@ -3205,6 +3231,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -3420,6 +3447,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -3428,6 +3457,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &8271985612093144877
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3507,6 +3537,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &1992860582580168521
 GameObject:
   m_ObjectHideFlags: 0
@@ -3543,10 +3574,10 @@ RectTransform:
   - {fileID: 6133196832671517773}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 103, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2042130630876483025
 CanvasRenderer:
@@ -3616,6 +3647,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -3831,6 +3863,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -3839,6 +3873,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &3221722801967276883
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3918,6 +3953,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &2355957807918256188
 GameObject:
   m_ObjectHideFlags: 0
@@ -4050,10 +4086,10 @@ RectTransform:
   - {fileID: 5193570460695699501}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 145, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5076406620976221018
 CanvasRenderer:
@@ -4123,6 +4159,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -4338,6 +4375,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -4346,6 +4385,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &3784379154555895131
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4425,6 +4465,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &2868121734107062600
 GameObject:
   m_ObjectHideFlags: 0
@@ -4461,10 +4502,10 @@ RectTransform:
   - {fileID: 5250104892488985198}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 229, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1368892682157909650
 CanvasRenderer:
@@ -4534,6 +4575,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -4749,6 +4791,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -4757,6 +4801,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2938377908905330527
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4836,6 +4881,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &2904005969680775503
 GameObject:
   m_ObjectHideFlags: 0
@@ -4910,7 +4956,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -5009,10 +5055,10 @@ RectTransform:
   - {fileID: 1908397053131164311}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 229, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &43617310890430621
 CanvasRenderer:
@@ -5082,6 +5128,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -5297,6 +5344,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -5305,6 +5354,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &6767871631888156220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5384,6 +5434,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3008517265849118198
 GameObject:
   m_ObjectHideFlags: 0
@@ -5458,7 +5509,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -5557,10 +5608,10 @@ RectTransform:
   - {fileID: 8351923796206752441}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 19, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5089414830653010756
 CanvasRenderer:
@@ -5630,6 +5681,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -5845,6 +5897,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -5853,6 +5907,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &132217708788764515
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5932,6 +5987,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3020393690633831763
 GameObject:
   m_ObjectHideFlags: 0
@@ -6006,7 +6062,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -6280,7 +6336,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -6417,7 +6473,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -6516,10 +6572,10 @@ RectTransform:
   - {fileID: 4487135696529945614}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 145, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2538537901265011250
 CanvasRenderer:
@@ -6589,6 +6645,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -6804,6 +6861,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -6812,6 +6871,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &4814949523058605230
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6891,6 +6951,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3486771365455053681
 GameObject:
   m_ObjectHideFlags: 0
@@ -6927,10 +6988,10 @@ RectTransform:
   - {fileID: 7461374403680772543}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 271, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7619537106024703661
 CanvasRenderer:
@@ -7000,6 +7061,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -7215,6 +7277,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -7223,6 +7287,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &8653638935551443106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7302,6 +7367,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3540677147280921656
 GameObject:
   m_ObjectHideFlags: 0
@@ -7376,7 +7442,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -7475,10 +7541,10 @@ RectTransform:
   - {fileID: 4141928569176928695}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 19, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8809121427662079185
 CanvasRenderer:
@@ -7548,6 +7614,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -7763,6 +7830,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -7771,6 +7840,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &582137308229469459
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7850,6 +7920,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3563553326100766166
 GameObject:
   m_ObjectHideFlags: 0
@@ -7886,10 +7957,10 @@ RectTransform:
   - {fileID: 6554596995295393819}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 19, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7452890597223044820
 CanvasRenderer:
@@ -7959,6 +8030,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -8174,6 +8246,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -8182,6 +8256,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2571298968390096606
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8261,6 +8336,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3777074000608514192
 GameObject:
   m_ObjectHideFlags: 0
@@ -8297,10 +8373,10 @@ RectTransform:
   - {fileID: 8381069331158930214}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 61, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4623942787298977074
 CanvasRenderer:
@@ -8370,6 +8446,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -8585,6 +8662,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -8593,6 +8672,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &1386152462479780850
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8672,6 +8752,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3901996906811966655
 GameObject:
   m_ObjectHideFlags: 0
@@ -8746,7 +8827,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8883,7 +8964,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9020,7 +9101,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9192,6 +9273,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -9407,6 +9489,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -9415,6 +9499,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &7211409674984999726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9494,6 +9579,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &4368998113687589195
 GameObject:
   m_ObjectHideFlags: 0
@@ -9569,7 +9655,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294637042
   m_fontColor: {r: 0.9490196, g: 0.9607843, b: 0.98039216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9722,7 +9808,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9821,10 +9907,10 @@ RectTransform:
   - {fileID: 1473361346865210698}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 187, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1811100440735012835
 CanvasRenderer:
@@ -9894,6 +9980,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -10109,6 +10196,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -10117,6 +10206,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &5038673888265346853
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10196,6 +10286,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &4648628220605070069
 GameObject:
   m_ObjectHideFlags: 0
@@ -10270,7 +10361,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -10369,10 +10460,10 @@ RectTransform:
   - {fileID: 3899516800742976524}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 61, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3817077344743910504
 CanvasRenderer:
@@ -10442,6 +10533,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -10657,6 +10749,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -10665,6 +10759,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &5152928784038330457
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10744,6 +10839,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5009839812129533201
 GameObject:
   m_ObjectHideFlags: 0
@@ -10780,10 +10876,10 @@ RectTransform:
   - {fileID: 3743764207546475341}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 187, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7645085801106217712
 CanvasRenderer:
@@ -10853,6 +10949,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -11068,6 +11165,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -11076,6 +11175,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2678092763802433378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11155,6 +11255,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5157022517071181297
 GameObject:
   m_ObjectHideFlags: 0
@@ -11191,10 +11292,10 @@ RectTransform:
   - {fileID: 3746617098142989024}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 19, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7590524176412020003
 CanvasRenderer:
@@ -11264,6 +11365,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -11479,6 +11581,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -11487,6 +11591,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &536838352957201147
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11566,6 +11671,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5167975694566936011
 GameObject:
   m_ObjectHideFlags: 0
@@ -11640,7 +11746,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -11777,7 +11883,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -11914,7 +12020,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -12013,10 +12119,10 @@ RectTransform:
   - {fileID: 6113512113670606559}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 187, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8102662627554580285
 CanvasRenderer:
@@ -12086,6 +12192,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -12301,6 +12408,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -12309,6 +12418,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &7995957226929879783
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12388,6 +12498,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5532336901459947599
 GameObject:
   m_ObjectHideFlags: 0
@@ -12462,7 +12573,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -12599,7 +12710,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -12771,6 +12882,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -12986,6 +13098,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -12994,6 +13108,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &3784280700914602375
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13073,6 +13188,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5866461294388380180
 GameObject:
   m_ObjectHideFlags: 0
@@ -13109,10 +13225,10 @@ RectTransform:
   - {fileID: 5953029581663570598}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 103, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7003789284181754543
 CanvasRenderer:
@@ -13182,6 +13298,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -13397,6 +13514,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -13405,6 +13524,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &99057692113011916
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13484,6 +13604,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5919499756193991802
 GameObject:
   m_ObjectHideFlags: 0
@@ -13558,7 +13679,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -13695,7 +13816,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -13794,10 +13915,10 @@ RectTransform:
   - {fileID: 7590340918514018181}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 187, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5411576582372000055
 CanvasRenderer:
@@ -13867,6 +13988,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -14082,6 +14204,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -14090,6 +14214,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &4843347802306553026
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14169,6 +14294,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &6179933663447660735
 GameObject:
   m_ObjectHideFlags: 0
@@ -14243,7 +14369,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -14380,7 +14506,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -14517,7 +14643,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -14616,10 +14742,10 @@ RectTransform:
   - {fileID: 3550189844006320727}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 103, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1217594754979884990
 CanvasRenderer:
@@ -14689,6 +14815,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -14904,6 +15031,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -14912,6 +15041,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2716099857354429689
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14991,6 +15121,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &6596957802348342397
 GameObject:
   m_ObjectHideFlags: 0
@@ -15027,10 +15158,10 @@ RectTransform:
   - {fileID: 8830533512177148332}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 103, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6190166109698832514
 CanvasRenderer:
@@ -15100,6 +15231,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -15315,6 +15447,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -15323,6 +15457,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &6267864822257142061
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15402,6 +15537,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &6731226343798581677
 GameObject:
   m_ObjectHideFlags: 0
@@ -15438,10 +15574,10 @@ RectTransform:
   - {fileID: 5738167652619306508}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 19, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1108665402825344463
 CanvasRenderer:
@@ -15511,6 +15647,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -15726,6 +15863,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -15734,6 +15873,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2647353018096465198
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15813,6 +15953,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &6742341834987806847
 GameObject:
   m_ObjectHideFlags: 0
@@ -15922,6 +16063,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -16137,6 +16279,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -16145,6 +16289,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &6854080825705857823
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16224,6 +16369,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &6818621620243900359
 GameObject:
   m_ObjectHideFlags: 0
@@ -16298,7 +16444,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -16397,10 +16543,10 @@ RectTransform:
   - {fileID: 4021248488674350517}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 229, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2765941023182543696
 CanvasRenderer:
@@ -16470,6 +16616,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -16685,6 +16832,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -16693,6 +16842,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &6991923490095475060
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16772,6 +16922,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &7006630541296168332
 GameObject:
   m_ObjectHideFlags: 0
@@ -16848,7 +16999,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4290422430
+    rgba: 4291080104
   m_fontColor: {r: 0.65882355, g: 0.6862745, b: 0.76862746, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -17001,7 +17152,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -17100,10 +17251,10 @@ RectTransform:
   - {fileID: 8157408657762249947}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 145, y: -43}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6458738197979386581
 CanvasRenderer:
@@ -17173,6 +17324,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -17388,6 +17540,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -17396,6 +17550,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &5419083043074300057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17475,6 +17630,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &7319548842636113579
 GameObject:
   m_ObjectHideFlags: 0
@@ -17511,10 +17667,10 @@ RectTransform:
   - {fileID: 4377901030900354847}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 187, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6414050361138395767
 CanvasRenderer:
@@ -17584,6 +17740,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -17799,6 +17956,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -17807,6 +17966,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2255570899819739476
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17886,6 +18046,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &7323032210220904442
 GameObject:
   m_ObjectHideFlags: 0
@@ -17998,6 +18159,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -18213,6 +18375,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -18221,6 +18385,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &857713251910787717
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18294,10 +18459,10 @@ RectTransform:
   - {fileID: 7992561407364430759}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 271, y: -133}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6121508621392766047
 CanvasRenderer:
@@ -18367,6 +18532,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -18582,6 +18748,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -18590,6 +18758,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &456075224954534665
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18669,6 +18838,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &7496496302136438088
 GameObject:
   m_ObjectHideFlags: 0
@@ -18743,7 +18913,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -18911,6 +19081,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -19126,6 +19297,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -19134,6 +19307,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!1 &7560247596469711904
 GameObject:
   m_ObjectHideFlags: 0
@@ -19208,7 +19382,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -19345,7 +19519,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -19482,7 +19656,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -19581,10 +19755,10 @@ RectTransform:
   - {fileID: 2243503370951301457}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 145, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7871603780486162057
 CanvasRenderer:
@@ -19654,6 +19828,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -19869,6 +20044,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -19877,6 +20054,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &6609774818546044285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19956,6 +20134,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &7789562308626395513
 GameObject:
   m_ObjectHideFlags: 0
@@ -20030,7 +20209,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -20129,10 +20308,10 @@ RectTransform:
   - {fileID: 631476462262440789}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 103, y: -13}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3756969521337607556
 CanvasRenderer:
@@ -20202,6 +20381,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -20417,6 +20597,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -20425,6 +20607,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &6259519148784105690
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20504,6 +20687,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &8166311091452647786
 GameObject:
   m_ObjectHideFlags: 0
@@ -20613,6 +20797,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -20828,6 +21013,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -20836,6 +21023,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &9092433430739792936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20915,6 +21103,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &8272255551188830334
 GameObject:
   m_ObjectHideFlags: 0
@@ -20989,7 +21178,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -21161,6 +21350,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -21376,6 +21566,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -21384,6 +21576,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &2515771143693364190
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21463,6 +21656,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &8655965781704987471
 GameObject:
   m_ObjectHideFlags: 0
@@ -21499,10 +21693,10 @@ RectTransform:
   - {fileID: 8890646419637837374}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 61, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5925191106177424584
 CanvasRenderer:
@@ -21572,6 +21766,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -21787,6 +21982,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -21795,6 +21992,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &747622846751112860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21874,6 +22072,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &8855786997825064667
 GameObject:
   m_ObjectHideFlags: 0
@@ -21910,10 +22109,10 @@ RectTransform:
   - {fileID: 5485391946996386605}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 271, y: -73}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1468864434626884650
 CanvasRenderer:
@@ -21983,6 +22182,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -22198,6 +22398,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -22206,6 +22408,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &4746937212728028300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22285,6 +22488,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &8861027253125393263
 GameObject:
   m_ObjectHideFlags: 0
@@ -22321,10 +22525,10 @@ RectTransform:
   - {fileID: 2529972409218393149}
   m_Father: {fileID: 5787310758606783818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 271, y: -103}
-  m_SizeDelta: {x: 38, y: 26}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &95666906984767645
 CanvasRenderer:
@@ -22394,6 +22598,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -22609,6 +22814,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -22617,6 +22824,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &3391179555307383842
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22696,6 +22904,7 @@ MonoBehaviour:
   pressed: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   selected: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &8882941576399116598
 GameObject:
   m_ObjectHideFlags: 0
@@ -22770,7 +22979,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -22907,7 +23116,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -23044,7 +23253,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -23217,6 +23426,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -23432,6 +23642,8 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
@@ -23440,6 +23652,7 @@ MonoBehaviour:
     target: {fileID: 0}
     operation: 0
     smoothing: 0
+  shapeOperands: []
 --- !u!114 &241594701886326236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23530,7 +23743,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294636272
+    rgba: 4294967295
   m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
