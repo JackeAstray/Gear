@@ -95,13 +95,13 @@
 
 ### Added
 
-- **LineTunnel 射线步进着色器**：Shadertoy "Line tunnel"（Jan Mróz / jaszunio15，CC BY 3.0）的 Unity 移植，
-  `ReunionMovement/LineTunnel` + `Resources/Materials/LineTunnel/LineTunnel.mat`；60 步光线步进 + 27 邻域
-  线段 SDF；`FirstColor`/`SecondColor`（HDR）、`Speed`、`Iterations`、`FogDistance`、`LineWidth`
-  等常量提升为材质属性。为贴近原效果做了三项修正：RGSS 亚像素采样抗锯齿（`Samples`，细线不再闪烁）、
-  Linear 色彩空间的 sRGB→Linear 还原（`GammaFix`，避免整体发灰发白）、Overlay + ZTest Always /
-  ZWrite Off 组合（作为相机前全屏面片时不再挡住场景）。默认开启 `Mesh Space UV`，材质球预览与
-  任意面片可直接看到效果；附 README 说明移植对照与性能建议。
+- **TheWeave 体积辉光着色器**：Shadertoy "The Weave"（chronos，https://www.shadertoy.com/view/W3SSRm）的
+  Unity 移植，`ReunionMovement/TheWeave` + `Resources/Materials/TheWeave/TheWeave.mat`；不做 SDF 求交，
+  按步进距离累积发光量（Ghosts 思路），99 步 × 9 层湍流位移 + `cmap` 色带，最后三次方 + `1-exp(-x)`
+  色调映射。`Focal`/`Iterations`/`Exposure`/`Speed` 提升为材质属性，并提供 RGSS 亚像素采样抗锯齿
+  （`Samples`）、Linear 色彩空间的 sRGB→Linear 还原（`GammaFix`）、Overlay + ZTest Always / ZWrite Off
+  合成，默认开启 `Mesh Space UV` 让材质球预览与任意面片直接可见；附 README 移植对照与性能建议。
+  （前一个 LineTunnel 移植因观感不佳已移除。）
 - **多轨时间线字段（P4.2c）**：GearTweenStep 新增 track（0–3），序列 Inspector 按 4 轨分行绘制
   时间条；同一轨道的步骤可并排编辑。编译与 565 用例通过。关键帧编辑仍待 P4.2d。
 - **渐变边缘辉光（P1.3b）**：ImageEx 新增 GradientGlow 开关与 _GradientGlow uniform；BorderGlow
