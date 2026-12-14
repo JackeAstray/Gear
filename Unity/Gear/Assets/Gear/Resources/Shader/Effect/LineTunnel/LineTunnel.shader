@@ -1,8 +1,8 @@
 // Shadertoy : Line tunnel by Jan Mroz (jaszunio15), CC BY 3.0
-// Unity port : original GLSL -> HLSL. Unlit raymarching pass, works in Built-in and URP (SRPDefaultUnlit).
+// Unity port : original GLSL -> HLSL. Unlit raymarching pass.
 //   iTime              -> _Time.y (* _Speed) + _TimeOffset     (内部的 TIME = iTime * 0.4)
 //   iResolution.xy     -> _ScreenParams.xy
-//   mainImage(I) pixel -> i.pos.xy（截图空间）/ i.uv（网格空间，_MESHSPACE_ON）
+//   mainImage(I) pixel -> i.uv * 分辨率（网格空间，默认）/ i.pos.xy（屏幕空间）
 Shader "ReunionMovement/LineTunnel"
 {
     Properties
@@ -11,6 +11,9 @@ Shader "ReunionMovement/LineTunnel"
         [HDR] _SecondColor ("Second Color", Color) = (0.2, 0.8, 1.1, 1)
         _Speed ("Time Speed", Float) = 1
         _TimeOffset ("Time Offset", Float) = 0
+        _Exposure ("Exposure", Range(0, 3)) = 1
+        _Samples ("Anti-aliasing Samples", Range(1, 4)) = 2
+        _GammaFix ("sRGB -> Linear (Linear 色彩空间用)", Range(0, 1)) = 1
         _Iterations ("Raymarch Iterations", Range(8, 60)) = 60
         _FogDistance ("Fog Distance", Float) = 30
         _BoundingCylinder ("Bounding Cylinder", Float) = 1.8
@@ -18,15 +21,21 @@ Shader "ReunionMovement/LineTunnel"
         _LineLength ("Line Length", Float) = 1
         _LineSpace ("Line Space", Float) = 1
         _LineWidth ("Line Width", Float) = 0.007
-        // Default (keyword off) = 屏幕空间，新建材质即可正确绘制。
-        [Toggle(_MESHSPACE_ON)] _MeshSpace ("Mesh Space UV", Float) = 0
+        // 默认开网格空间：材质球预览、任意面片都能直接看到效果；
+        // 全屏 Quad / Blit 的 UV 也是 0..1，结果与屏幕空间等价。
+        [Toggle(_MESHSPACE_ON)] _MeshSpace ("Mesh Space UV", Float) = 1
     }
 
     SubShader
     {
-        Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
+        // Overlay + ZTest Always / ZWrite Off：当全屏特效 Quad 用时不会挡住场景，
+        // 也不会和已有几何体做深度争夺。
+        Tags { "RenderType" = "Overlay" "Queue" = "Overlay" "IgnoreProjector" = "True" }
         LOD 100
         Cull Off
+        ZTest Always
+        ZWrite Off
+        Blend Off
 
         Pass
         {
@@ -55,6 +64,9 @@ Shader "ReunionMovement/LineTunnel"
             float4 _SecondColor;
             float _Speed;
             float _TimeOffset;
+            float _Exposure;
+            float _Samples;
+            float _GammaFix;
             float _Iterations;
             float _FogDistance;
             float _BoundingCylinder;
@@ -67,6 +79,7 @@ Shader "ReunionMovement/LineTunnel"
             #define TIME_SCALE   0.4
             #define HASH_SCALE   342.324234
             #define MAX_ITER     60
+            #define MAX_SAMPLES  4
 
             v2f vert (appdata v)
             {
@@ -223,18 +236,59 @@ Shader "ReunionMovement/LineTunnel"
             }
 
             // ------------------------------------------------------------------
-            // Fragment : 与原 mainImage() 一致
+            // 单条光线：与原 mainImage() 的着色部分一致
             // ------------------------------------------------------------------
-            float4 frag (v2f i) : SV_Target
+            float3 ShadeRay (float2 fragCoord, float3 camCenter, float3x3 camRotation)
             {
                 // 原脚本：#define TIME (iTime * 0.4)
                 float t = ((_Time.y + _TimeOffset) * _Speed) * TIME_SCALE;
 
+                float3 rayDirection = mul(normalize(CastPlanePoint(fragCoord)), camRotation);
+                float3 color = float3(0.0, 0.0, 0.0);
+                float3 hitPoint = RayMarch(camCenter, rayDirection, color, _Iterations);
+
+                float4 sdf = ObjectSDF(hitPoint);
+                float vision = smoothstep(0.01, 0.0, sdf.a);
+                float fog = sqrt(smoothstep(_FogDistance, 0.0, distance(camCenter, hitPoint)));
+
+                float3 ambient = lerp(_SecondColor.rgb, _FirstColor.rgb,
+                                      pow(sin(t) * 0.5 + 0.5, 2.0) * 0.6);
+                // 原脚本：ambient *= sqrt((sin(TIME) + sin(TIME * 3.0)) * 0.25 + 1.0);
+                ambient *= sqrt((sin(t) + sin(t * 3.0)) * 0.25 + 1.0);
+
+                float3 bloom = smoothstep(0.0, 15.0, color);
+
+                float3 c = color * vision * 0.07 * fog + bloom + ambient * 0.3;
+                return smoothstep(-0.01, 1.5, c * 1.1);
+            }
+
+            // Linear 色彩空间下帧缓冲是线性的，最后统一做 linear -> sRGB。
+            // 原脚本写的是"最终显示值"，所以这里先做 sRGB -> Linear 才能复现 Shadertoy 的亮度。
+            float SrgbToLinearChannel (float c)
+            {
+                c = saturate(c);
+                return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+            }
+
+            float3 SrgbToLinear (float3 c)
+            {
+                return float3(SrgbToLinearChannel(c.x),
+                              SrgbToLinearChannel(c.y),
+                              SrgbToLinearChannel(c.z));
+            }
+
+            // ------------------------------------------------------------------
+            // Fragment : 摄像机基向量只算一次，再按 _Samples 做亚像素采样抗锯齿
+            // ------------------------------------------------------------------
+            float4 frag (v2f i) : SV_Target
+            {
+                float t = ((_Time.y + _TimeOffset) * _Speed) * TIME_SCALE;
+
                 #if defined(_MESHSPACE_ON)
-                    // 网格模式：把 UV 当作归一化屏幕坐标，方便把面片当作一个"窗口"。
+                    // 网格模式：把 UV 当作归一化屏幕坐标，材质球/面片/全屏 Quad 都适用。
                     float2 fragCoord = i.uv * _ScreenParams.xy;
                 #else
-                    // Shadertoy 原点在左下；D3D 的 SV_Position 原点在左上，这里翻转 Y。
+                    // 屏幕模式：Shadertoy 原点在左下；D3D 的 SV_Position 原点在左上，这里翻转 Y。
                     float2 fragCoord = float2(i.pos.x, _ScreenParams.y - i.pos.y);
                 #endif
 
@@ -254,25 +308,30 @@ Shader "ReunionMovement/LineTunnel"
                 // GLSL mat3(col0, col1, col2) * vec  ==  HLSL mul(vec, float3x3(rows))
                 float3x3 cameraRotation = float3x3(cameraRight, cameraUp, velocityVector);
 
-                float3 rayOrigin = cameraCenter;
-                float3 rayDirection = mul(normalize(CastPlanePoint(fragCoord)), cameraRotation);
+                // 细线在 1px 上会闪烁/摩尔纹，用 RGSS 亚像素抖动叠加几倍采样求平均。
+                static const float2 kJitter[MAX_SAMPLES] = {
+                    float2(0.375, 0.125),
+                    float2(0.875, 0.375),
+                    float2(0.125, 0.625),
+                    float2(0.625, 0.875),
+                };
 
-                float3 color = float3(0.0, 0.0, 0.0);
-                float3 hitPoint = RayMarch(rayOrigin, rayDirection, color, _Iterations);
-                float4 sdf = ObjectSDF(hitPoint);
+                int sampleCount = (int)clamp(_Samples, 1.0, (float)MAX_SAMPLES);
+                float3 accum = float3(0.0, 0.0, 0.0);
 
-                float vision = smoothstep(0.01, 0.0, sdf.a);
-                float fog = sqrt(smoothstep(_FogDistance, 0.0, distance(cameraCenter, hitPoint)));
+                [loop]
+                for (int s = 0; s < MAX_SAMPLES; s++)
+                {
+                    if (s >= sampleCount) break;
+                    accum += ShadeRay(fragCoord + kJitter[s], cameraCenter, cameraRotation);
+                }
 
-                float3 ambient = lerp(_SecondColor.rgb, _FirstColor.rgb,
-                                      pow(sin(t) * 0.5 + 0.5, 2.0) * 0.6);
-                ambient *= sqrt((sin(t) + sin(t * 3.0)) * 0.25 + 1.0);
-                float3 bloom = smoothstep(0.0, 15.0, color);
+                float3 result = accum / (float)sampleCount;
+                result *= _Exposure;
 
-                color = color * vision * 0.07 * fog + bloom + ambient * 0.3;
-                color = smoothstep(-0.01, 1.5, color * 1.1);
+                if (_GammaFix > 0.5) result = SrgbToLinear(result);
 
-                return float4(color, 1.0);
+                return float4(result, 1.0);
             }
             ENDCG
         }

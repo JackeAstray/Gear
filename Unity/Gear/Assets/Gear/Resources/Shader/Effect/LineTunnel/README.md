@@ -5,10 +5,17 @@ Shadertoy "Line tunnel"（作者 Jan Mróz / jaszunio15，CC BY 3.0）的 Unity 
 
 ## 用法
 
-1. 材质 `Resources/Materials/LineTunnel/LineTunnel.mat` 已指向 `ReunionMovement/LineTunnel`。
-2. **屏幕空间（默认）**：挂在相机上，或用 `Graphics.Blit` / 全屏后处理绘制一个横跨屏幕的面片，
-   效果铺满整个画面。
-3. **网格空间**：勾选材质的 `Mesh Space UV`，把材质贴到任意面片，UV 会被当作归一化屏幕坐标。
+材质 `Resources/Materials/LineTunnel/LineTunnel.mat` 已指向 `ReunionMovement/LineTunnel`，
+勾了 `Mesh Space UV`，所以：
+
+1. **材质球预览 / 任意面片**：直接看得到隧道（UV 当成归一化屏幕坐标）。
+2. **全屏**：把材质给一个横跨屏幕的 Quad（相机子物体或 `Graphics.Blit`）。UV 也是 0..1，
+   结果与屏幕空间模式一致。
+3. **屏幕空间**：关掉 `Mesh Space UV`，改用 `SV_Position` 像素坐标；适合
+   `Blitter.BlitCameraTexture` 这类由脚本控制的 Blit。
+
+Pass 使用 `Queue = Overlay` + `ZTest Always` + `ZWrite Off`：当全屏特效 Quad 挂在相机前时
+不会挡住场景，也不做深度写入，因此可以直接叠在 3D 场景上。
 
 它不是 UGUI Image 的 shader（用了 `UnityObjectToClipPos`）。要放进 Canvas 请改用
 Blit / 后处理，或替换顶点变换与混合状态。
@@ -21,6 +28,9 @@ Blit / 后处理，或替换顶点变换与混合状态。
 | Second Color | (0.2, 0.8, 1.1) | 副色调（HDR） |
 | Time Speed | 1 | 整体速度，0 即静止 |
 | Time Offset | 0 | 相位偏移，多个材质可错开 |
+| Exposure | 1 | 最终颜色整体增益 |
+| Anti-aliasing Samples | 2 | 亚像素抖动采样数 1–4；细线在 1px 上会闪烁，2 起明显干净 |
+| sRGB → Linear | 1 | 项目是 Linear 色彩空间时保持 1，才能复现 Shadertoy 的亮度与对比；Gamma 空间改为 0 |
 | Raymarch Iterations | 60 | 步进次数；原脚本 60，移动端建议 16–24 |
 | Fog Distance | 30 | 雾衰减距离 |
 | Bounding Cylinder | 1.8 | 隧道外半径 |
@@ -28,7 +38,7 @@ Blit / 后处理，或替换顶点变换与混合状态。
 | Line Length | 1 | 线段长度 |
 | Line Space | 1 | 线段间距 |
 | Line Width | 0.007 | 线段粗细 |
-| Mesh Space UV | 关 | 关 = 屏幕空间，开 = 网格 UV |
+| Mesh Space UV | 开 | 开 = UV 当归一化屏幕坐标（材质球/面片/全屏 Quad 都适用）；关 = `SV_Position` 屏幕空间 |
 
 ## 移植对照
 
@@ -49,7 +59,7 @@ Blit / 后处理，或替换顶点变换与混合状态。
 ## 性能
 
 每条光线最多 60 步，每一步在 27 个邻域盒子里求 SDF，约 1600 次盒体求交 + 大量 `sin`。
-在 1080p 全屏下对 GPU 压力明显：
+在 1080p 全屏下对 GPU 压力明显（`Anti-aliasing Samples` 还会成倍放大）：
 
 - 优先降分辨率渲染再放大（半分辨率 = 1/4 成本）。
 - 把 `Raymarch Iterations` 降到 32 / 24 / 16，画面结构仍在，只是远处线条变稀。
