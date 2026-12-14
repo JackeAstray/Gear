@@ -38,6 +38,7 @@
 - **ImageEx Editor**：形状/特效参数可视化编辑，含相机画面（Camera Feed）接入；生成器可直接写入场景滚动区，对照 100+ 种效果（`Gear/UI 示例` 菜单已移除）
 - **UI 覆盖层**：Toast / Tooltip / ContextMenu（ImageEx 绘制，跟随主题令牌）
 - **Shader 变体剥离器**：WebGL 构建体积优化
+- **LineTunnel 着色器**：Shadertoy 移植的发光线段隧道（光线步进 + 线段 SDF，屏幕/网格两种空间）
 - **Addressables 流水线**：一键迁移（UI/音频/图片/配置/预制体/场景/字体）→ 构建 Content → 上传 OSS（菜单：Gear → Addressables）
 - **打包工具**：一键导出 `Gear.unitypackage`（菜单：Gear → 打包 → 导出 .unitypackage）
 - **轮播选择控制器**：`CarouselSelectionController` 线性 / 矩阵模式选择（角色 / 车辆等界面，键盘 / 手柄导航）
