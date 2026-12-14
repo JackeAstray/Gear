@@ -30,7 +30,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 }
 
                 // 形状完全由 shader SDF 决定，网格不依赖 drawShape，无需重建顶点
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -49,7 +49,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetFloat(strokeWidth_Sp, strokeWidth);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -68,7 +68,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetFloat(outlineWidth_Sp, outlineWidth);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -86,7 +86,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetColor(outlineColor_Sp, outlineColor);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -103,7 +103,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 {
                     m_Material.SetInt(enableDashedOutline_Sp, enableDashedOutline);
                 }
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -122,7 +122,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 {
                     m_Material.SetFloat(customTime_Sp, customTime);
                 }
-                base.SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.CustomTime);
             }
         }
 
@@ -230,7 +230,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetFloat(shapeSoftness_Sp, shapeSoftness);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -249,7 +249,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetInt(dither_Sp, dither ? 1 : 0);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -267,7 +267,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetFloat(falloffDistance_Sp, falloffDistance);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -293,7 +293,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 }
 
                 // 约束旋转由 shader 处理，网格不依赖，无需重建顶点
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -318,7 +318,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetFloat(shapeRotation_Sp, shapeRotation);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -336,7 +336,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetInt(flipHorizontal_Sp, flipHorizontal ? 1 : 0);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -354,7 +354,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                     m_Material.SetInt(flipVertical_Sp, flipVertical ? 1 : 0);
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -378,7 +378,7 @@ namespace Gear.Utilities.UI.ImageExtensions
 
                 // 补上本文件其它 20 余处 setter 都有的脏化调用：alphaThreshold 是着色器属性 _AlphaThreshold 的来源，
                 // 不脏化则"用代码改阈值不会有任何视觉效果"，要等别的操作把材质弄脏才生效（属静默无效）
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -409,7 +409,7 @@ namespace Gear.Utilities.UI.ImageExtensions
 #endif
                 }
 
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -464,7 +464,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 }
 
                 InitializeComponents();
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 

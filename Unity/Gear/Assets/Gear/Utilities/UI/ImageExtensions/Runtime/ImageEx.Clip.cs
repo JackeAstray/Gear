@@ -65,7 +65,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = Mathf.Clamp01(value);
                 if (Mathf.Approximately(clipAmount, value)) return;
                 clipAmount = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.ClipAmount);
             }
         }
 

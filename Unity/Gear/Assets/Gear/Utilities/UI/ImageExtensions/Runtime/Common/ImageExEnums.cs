@@ -21,6 +21,8 @@ namespace Gear.Utilities.UI.ImageExtensions
         BlobbyCross,        //滴状十字
         Squircle,           //方圆形 菱形
         NTriangleRounded,   //N三角形圆角
+        RoundedX,           //圆角X
+        Ring,               //圆环截面
     }
 
     //渐变类型

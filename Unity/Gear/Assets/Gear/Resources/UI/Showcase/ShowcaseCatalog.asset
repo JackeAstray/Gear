@@ -203,6 +203,23 @@ MonoBehaviour:
       - BackdropBlur
       - Glass
       cardPrefab: {fileID: 1880071574514396995, guid: 10b3ce15664bd0947aa9da2fcc29f995, type: 3}
+    - id: shape/179
+      title: "\u5F62\u72B6 \xB7 Rounded X"
+      description: "Size \u63A7\u5236\u6574\u4F53\u5927\u5C0F\uFF0CThickness \u63A7\u5236\u7C97\u7EC6\uFF1B\u8F6F\u8FB9\u7531
+        Falloff/ShapeSoftness \u63A7\u5236\u3002"
+      pageId: shape
+      tags:
+      - "\u5F62\u72B6"
+      cardPrefab: {fileID: 4402203734484005202, guid: 128b0da44cd1c934b9ae83d83dc4c230, type: 3}
+    - id: shape/180
+      title: "\u5F62\u72B6 \xB7 Ring"
+      description: "Size \u63A7\u5236\u76F4\u5F84\uFF0CThickness \u63A7\u5236\u7C97\u7EC6\uFF0CProgress
+        \u63A7\u5236\u5F27\u957F\uFF1BStartAngle \u8D77\u59CB\u89D2\uFF0CClockwise
+        \u65B9\u5411\uFF1B\u8F6F\u8FB9\u8D70 Falloff/ShapeSoftness\u3002"
+      pageId: shape
+      tags:
+      - "\u5F62\u72B6"
+      cardPrefab: {fileID: 4402203734484005202, guid: ad8e51d7fbb471c408ebfac80f7bd4a4, type: 3}
   - id: material
     displayName: "\u6750\u8D28 \xB7 \u6EE4\u955C"
     entries:

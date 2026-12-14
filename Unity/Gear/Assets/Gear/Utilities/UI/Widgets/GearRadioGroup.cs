@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using Gear.Utilities.UI.ImageExtensions;
+using Gear.Utilities.UI.Interaction;
 
 namespace Gear.Utilities.UI.Widgets
 {
@@ -141,8 +142,38 @@ namespace Gear.Utilities.UI.Widgets
             {
                 Option option = options[i];
                 if (option?.visual == null) continue;
-                option.visual.color = i == selectedIndex ? selectedColor : normalColor;
+                ApplyOptionVisual(option, i == selectedIndex ? selectedColor : normalColor);
             }
+        }
+
+        private void ApplyOptionVisual(Option option, Color baseColor)
+        {
+            if (option?.visual == null) return;
+
+            if (Application.isPlaying)
+            {
+                GearInteractiveTint tint = option.visual.GetComponent<GearInteractiveTint>();
+                if (tint == null && option.button != null)
+                    tint = option.button.GetComponent<GearInteractiveTint>();
+
+                GearInteractive interactive = option.button != null
+                    ? option.button.GetComponent<GearInteractive>()
+                    : null;
+                if (interactive == null && tint != null)
+                    interactive = tint.GetComponent<GearInteractive>();
+
+                if (tint != null && interactive != null)
+                {
+                    tint.Bind(interactive, option.visual);
+                    Color highlighted = Color.Lerp(baseColor, Color.white, 0.12f);
+                    Color pressed = Color.Lerp(baseColor, Color.black, 0.18f);
+                    Color disabled = new Color(baseColor.r, baseColor.g, baseColor.b, 0.45f);
+                    tint.SetColors(baseColor, highlighted, pressed, baseColor, disabled);
+                    return;
+                }
+            }
+
+            option.visual.color = baseColor;
         }
 
 #if UNITY_EDITOR

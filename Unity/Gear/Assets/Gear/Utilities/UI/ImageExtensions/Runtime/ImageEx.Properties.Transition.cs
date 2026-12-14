@@ -71,7 +71,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 float clamped = Mathf.Clamp01(value);
                 if (Mathf.Approximately(m_DetailIntensity, clamped)) return;
                 m_DetailIntensity = clamped;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.DetailIntensity);
             }
         }
 
@@ -110,7 +110,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 float clamped = Mathf.Clamp(value, -1f, 1f);
                 if (Mathf.Approximately(m_GradientOffset, clamped)) return;
                 m_GradientOffset = clamped;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.GradientOffset);
             }
         }
 
@@ -160,7 +160,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             {
                 if (Mathf.Approximately(blurIntensity, value)) return;
                 blurIntensity = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.BlurIntensity);
             }
         }
 
@@ -265,7 +265,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             {
                 if (Mathf.Approximately(transitionRate, value)) return;
                 transitionRate = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.TransitionRate);
             }
         }
 

@@ -50,7 +50,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             }
 
             gradient.Rotation = angle;
-            Target.GradientEffect = gradient;
+
         }
 
         /// <summary>当前角度（度）。</summary>

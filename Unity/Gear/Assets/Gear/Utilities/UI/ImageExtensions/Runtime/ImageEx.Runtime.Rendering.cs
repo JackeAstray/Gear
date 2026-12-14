@@ -15,6 +15,7 @@ namespace Gear.Utilities.UI.ImageExtensions
     {
 
         /// <summary>
+
         /// 生成网格
         /// </summary>
         /// <param name="vh"></param>
@@ -147,6 +148,23 @@ namespace Gear.Utilities.UI.ImageExtensions
 
             Material mat = base.GetModifiedMaterial(baseMaterial);
 
+            // 渲染材质变化（例如 Mask 生成了新的 stencil 材质）同样必须整份重写。
+            if (!ReferenceEquals(m_lastMaterial, mat))
+            {
+                m_lastMaterial = mat;
+                m_dirtyGroups = MaterialDirtyGroup.All;
+            }
+
+            // 基材质变化（Mask 换了 stencil 材质、material 引用被重建）时必须整份重写，
+            // 否则脏区缓存会跳过写入，留下上一份材质的残留 uniform。
+            if (!ReferenceEquals(m_lastBaseMaterial, baseMaterial))
+            {
+                m_lastBaseMaterial = baseMaterial;
+                m_dirtyGroups = MaterialDirtyGroup.All;
+                m_cachedPooledMaterial = null;
+                m_cachedPooledTemplate = null;
+            }
+
             // Shared 模式：仅在材质引用变化或首次启用时回读共享材质字段，
             // 避免每次 GetModifiedMaterial（动画期间可能每帧调用）都执行 ~100 次 Get* 回读
             if (m_Material && MaterialMode == MaterialMode.Shared && (!m_sharedValuesLoaded || m_loadedSharedMaterial != m_Material))
@@ -163,7 +181,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             // 非法 DrawShape（旧版本序列化残留）：不抛异常，避免打断 Canvas 重建；限频告警。
             // shader 侧对非法 _DrawShape 保持 sdfData=0（不渲染形状），与原「不启用形状关键字」语义一致。
             int drawShapeValue = (int)DrawShape;
-            if ((drawShapeValue < 0 || drawShapeValue > 12) && !m_invalidDrawShapeLogged)
+            if ((drawShapeValue < 0 || drawShapeValue > 14) && !m_invalidDrawShapeLogged)
             {
                 m_invalidDrawShapeLogged = true;
                 Log.Warning("ImageEx.DrawShape 存在非法值 {0}，已跳过形状渲染", drawShapeValue);
@@ -177,27 +195,51 @@ namespace Gear.Utilities.UI.ImageExtensions
                 && !HasTransientEffects
                 && GetComponentInParent<GearSoftMask>(true) == null)
             {
-                return AcquirePooledMaterial(baseMaterial);
+                if (m_animatedMaterial != null)
+                {
+                    if (ReferenceEquals(m_animatedTemplate, baseMaterial))
+                        return ResolvePooledMaterial(baseMaterial);
+
+                    ReleaseAnimatedMaterial();
+                }
+
+                if (m_dirtyGroups != MaterialDirtyGroup.None && m_dirtyGroups != MaterialDirtyGroup.All)
+                    return AcquireAnimatedMaterial(baseMaterial);
+
+                if (m_dirtyGroups == MaterialDirtyGroup.None
+                    && m_cachedPooledMaterial != null
+                    && ReferenceEquals(m_cachedPooledTemplate, baseMaterial))
+                {
+                    return m_cachedPooledMaterial;
+                }
+
+                Material pooled = AcquirePooledMaterial(baseMaterial);
+                m_cachedPooledMaterial = pooled;
+                m_cachedPooledTemplate = baseMaterial;
+                m_dirtyGroups = MaterialDirtyGroup.None;
+                return pooled;
             }
 
-            WriteMaterialUniforms(mat);
+            if (m_animatedMaterial != null)
+                ReleaseAnimatedMaterial();
+
+            // 常规 setter（SetMaterialDirty）走整份重写；动画热路径只写脏分组。
+            // Pooled 回退（相机画面 / 软遮罩 / Mask 改材质 / 临时特效）没有池材质可复用，必须整份写。
+            if (m_dirtyGroups == MaterialDirtyGroup.All || materialMode == MaterialMode.Pooled)
+            {
+                WriteMaterialUniforms(mat);
+            }
+            else if (m_dirtyGroups != MaterialDirtyGroup.None)
+            {
+                WriteAnimatedUniforms(mat, m_dirtyGroups);
+            }
+
+            m_dirtyGroups = MaterialDirtyGroup.None;
             return mat;
         }
 
         /// <summary>
-        /// 为当前设置生成一份样本材质，交给池按 uniform 签名做去重/复用。
-        /// </summary>
-        private Material AcquirePooledMaterial(Material template)
-        {
-            Material probe = new Material(template)
-            {
-                hideFlags = HideFlags.DontSave,
-            };
-            WriteMaterialUniforms(probe);
-            return ImageExMaterialPool.Acquire(probe);
-        }
 
-        /// <summary>
         /// 把所有材质 uniform 写到指定材质。Pooled 模式用它为“设置签名”生成样本材质。
         /// </summary>
         private void WriteMaterialUniforms(Material mat)
@@ -299,20 +341,21 @@ namespace Gear.Utilities.UI.ImageExtensions
                 mat.SetFloat(pixelWorldScale_Sp, Mathf.Clamp(pixelSize, 0f, 999999f));
             }
 
-            triangle.ModifyMaterial(ref mat);
-            circle.ModifyMaterial(ref mat, falloffDistance);
-            rectangle.ModifyMaterial(ref mat);
-            pentagon.ModifyMaterial(ref mat);
-            hexagon.ModifyMaterial(ref mat);
-            chamferBox.ModifyMaterial(ref mat);
-            quadrilateral.ModifyMaterial(ref mat);
-            nStarPolygon.ModifyMaterial(ref mat);
-            heart.ModifyMaterial(ref mat);
-            blobbyCross.ModifyMaterial(ref mat);
-            squircle.ModifyMaterial(ref mat);
-            nTriangleRounded.ModifyMaterial(ref mat);
+            foreach (IUIImageComponent component in ImageComponents)
+            {
+                // circle 需要 falloffDistance 参与半径计算；其余组件走无参调用，
+                // 避免材质热路径上每个组件都装箱一个 float。
+                if (ReferenceEquals(component, circle))
+                {
+                    circle.ModifyMaterial(ref mat, falloffDistance);
+                    continue;
+                }
+
+                component.ModifyMaterial(ref mat);
+            }
 
             gradientEffect.ModifyMaterial(ref mat);
+            m_lastGradientRotation = gradientEffect.Rotation;
             mat.SetFloat(gradientOutline_Sp, gradientOutline ? 1 : 0);
 
 

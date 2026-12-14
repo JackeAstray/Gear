@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Gear.Utilities.UI.Widgets
@@ -11,14 +10,14 @@ namespace Gear.Utilities.UI.Widgets
     /// </summary>
     [AddComponentMenu("UI/Gear/Button Group Dimmer")]
     [DisallowMultipleComponent]
-    public sealed class GearButtonGroupDimmer : MonoBehaviour,
-        IPointerEnterHandler, IPointerExitHandler
+    public sealed class GearButtonGroupDimmer : MonoBehaviour
     {
         [SerializeField] private List<Graphic> members = new List<Graphic>();
         [SerializeField, Range(0f, 1f)] private float dimAlpha = 0.4f;
         [SerializeField, Min(0f)] private float fadeDuration = 0.12f;
 
         private readonly List<float> baseAlphas = new List<float>();
+        private readonly List<GearButtonGroupDimmerMember> memberRelays = new List<GearButtonGroupDimmerMember>();
         private int hoveredIndex = -1;
 
         public IReadOnlyList<Graphic> Members => members;
@@ -27,6 +26,14 @@ namespace Gear.Utilities.UI.Widgets
         private void OnEnable()
         {
             CacheBaseAlphas();
+            if (Application.isPlaying) EnsureMemberRelays();
+        }
+
+        private void OnDisable()
+        {
+            hoveredIndex = -1;
+            ApplyImmediate();
+            DestroyMemberRelays();
         }
 
         public void Configure(IList<Graphic> graphics)
@@ -42,13 +49,34 @@ namespace Gear.Utilities.UI.Widgets
 
             CacheBaseAlphas();
             ApplyImmediate();
+            if (Application.isPlaying) EnsureMemberRelays();
         }
 
         public void SetHover(int index, bool hovered)
         {
-            hoveredIndex = hovered ? Mathf.Clamp(index, 0, Mathf.Max(0, members.Count - 1)) : -1;
+            if (hovered)
+            {
+                if (members.Count == 0)
+                {
+                    hoveredIndex = -1;
+                    return;
+                }
+
+                int clamped = Mathf.Clamp(index, 0, members.Count - 1);
+                if (hoveredIndex == clamped) return;
+                hoveredIndex = clamped;
+            }
+            else
+            {
+                if (hoveredIndex != index) return;
+                hoveredIndex = -1;
+            }
+
             if (fadeDuration <= 0f) ApplyImmediate();
         }
+
+        internal void NotifyMemberEnter(int index) => SetHover(index, true);
+        internal void NotifyMemberExit(int index) => SetHover(index, false);
 
         public void Tick(float delta)
         {
@@ -71,31 +99,33 @@ namespace Gear.Utilities.UI.Widgets
             Tick(Time.unscaledDeltaTime);
         }
 
-        public void OnPointerEnter(PointerEventData eventData)
+        private void EnsureMemberRelays()
         {
-            int index = FindMember(eventData != null && eventData.pointerEnter != null
-                ? eventData.pointerEnter.transform
-                : null);
-            if (index >= 0) SetHover(index, true);
-        }
-
-        public void OnPointerExit(PointerEventData eventData)
-        {
-            int index = FindMember(eventData != null && eventData.pointerEnter != null
-                ? eventData.pointerEnter.transform
-                : null);
-            if (index >= 0 && index == hoveredIndex) SetHover(index, false);
-        }
-
-        private int FindMember(Transform hovered)
-        {
-            if (hovered == null) return -1;
+            DestroyMemberRelays();
             for (int i = 0; i < members.Count; i++)
             {
-                if (members[i] != null && hovered.IsChildOf(members[i].transform)) return i;
+                Graphic member = members[i];
+                if (member == null)
+                {
+                    memberRelays.Add(null);
+                    continue;
+                }
+
+                GearButtonGroupDimmerMember relay = member.GetComponent<GearButtonGroupDimmerMember>();
+                if (relay == null) relay = member.gameObject.AddComponent<GearButtonGroupDimmerMember>();
+                relay.Bind(this, i);
+                memberRelays.Add(relay);
+            }
+        }
+
+        private void DestroyMemberRelays()
+        {
+            for (int i = 0; i < memberRelays.Count; i++)
+            {
+                if (memberRelays[i] != null) Destroy(memberRelays[i]);
             }
 
-            return -1;
+            memberRelays.Clear();
         }
 
         private void CacheBaseAlphas()

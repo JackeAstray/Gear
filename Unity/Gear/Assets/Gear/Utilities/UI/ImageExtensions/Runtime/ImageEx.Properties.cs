@@ -172,6 +172,32 @@ namespace Gear.Utilities.UI.ImageExtensions
         }
 
         /// <summary>
+        /// 圆角 X 形状
+        /// </summary>
+        public RoundedXImg RoundedX
+        {
+            get => roundedX;
+            set
+            {
+                roundedX = value;
+                SetMaterialDirty();
+            }
+        }
+
+        /// <summary>
+        /// 圆环截面形状
+        /// </summary>
+        public RingImg Ring
+        {
+            get => ring;
+            set
+            {
+                ring = value;
+                SetMaterialDirty();
+            }
+        }
+
+        /// <summary>
         /// 渐变效果
         /// </summary>
         public GradientEffect GradientEffect
@@ -180,6 +206,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             set
             {
                 gradientEffect = value;
+                m_lastGradientRotation = gradientEffect.Rotation;
                 SetMaterialDirty();
             }
         }
@@ -212,7 +239,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 float clamped = Mathf.Clamp01(value);
                 if (Mathf.Approximately(m_ToneIntensity, clamped)) return;
                 m_ToneIntensity = clamped;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.ToneIntensity);
             }
         }
 
@@ -302,7 +329,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 float clamped = Mathf.Clamp01(value);
                 if (Mathf.Approximately(m_ColorIntensity, clamped)) return;
                 m_ColorIntensity = clamped;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.ColorIntensity);
             }
         }
 
@@ -347,7 +374,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 float clamped = Mathf.Clamp01(value);
                 if (Mathf.Approximately(m_EdgeWidth, clamped)) return;
                 m_EdgeWidth = clamped;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.EdgeWidth);
             }
         }
 
@@ -453,7 +480,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 float clamped = Mathf.Clamp01(value);
                 if (Mathf.Approximately(m_SamplingIntensity, clamped)) return;
                 m_SamplingIntensity = clamped;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.SamplingIntensity);
             }
         }
 

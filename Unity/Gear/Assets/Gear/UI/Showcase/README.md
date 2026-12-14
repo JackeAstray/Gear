@@ -103,7 +103,7 @@ Resources/UI/Showcase/InventoryItemCell.prefab
 - 菜单 `Tools/Gear/Export ImageEx Shape Sprite` 可导出 1x–4x 可染色形状 Sprite；
 - Spotlight/Glow/Ripple 自动注册瞬态效果，Pooled 模式强制独立材质；
 - SoftMask 支持最近 + 外层两层，RoundedRect/Circle 可嵌套；
-- `GearImageExQuality` 可全局切 Lite，跳过叠加效果；`GearStylePageBudget` 统计唯一材质/纹理；
+- `GearImageExQuality` 支持 Full / Standard / Lite；Standard 跳过 Topographic/InkPanel/DotMatrix，Lite 跳过全部叠加效果；`GearStylePageBudget` 统计唯一材质/纹理；
 - `GearRenderBudgetProbe` 可采样 Batches/SetPass；展厅实测唯一材质 62；
 - 浅色主题已覆盖详情外壳；覆盖层触发按钮改为 Accent 底，支持 Submit 打开；
 - Tint 首次绑定保留原底色；圆形预览自动 FitToRect；Tab 在预制体 Catalog 下也会绑定；

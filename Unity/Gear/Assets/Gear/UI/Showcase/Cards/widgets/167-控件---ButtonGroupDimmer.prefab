@@ -141,6 +141,11 @@ MonoBehaviour:
   patternOrigin: {x: 0.5, y: 0.5}
   patternSpeed: {x: 0, y: 0}
   patternOpacity: 1
+  patternSource: 0
+  patternTexture: {fileID: 0}
+  patternShape: 1
+  patternColorMode: 0
+  patternGradient: {fileID: 0}
   enableBorderGlow: 0
   borderGlowColor: {r: 1, g: 1, b: 1, a: 1}
   borderGlowWidth: 2
@@ -155,6 +160,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -370,10 +376,17 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
   innerShadowSoftness: 0.5
+  shapeOperand:
+    target: {fileID: 0}
+    operation: 0
+    smoothing: 0
+  shapeOperands: []
 --- !u!114 &3491161518747053862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -481,6 +494,11 @@ MonoBehaviour:
   patternOrigin: {x: 0.5, y: 0.5}
   patternSpeed: {x: 0, y: 0}
   patternOpacity: 1
+  patternSource: 0
+  patternTexture: {fileID: 0}
+  patternShape: 1
+  patternColorMode: 0
+  patternGradient: {fileID: 0}
   enableBorderGlow: 0
   borderGlowColor: {r: 1, g: 1, b: 1, a: 1}
   borderGlowWidth: 2
@@ -495,6 +513,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -710,10 +729,17 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
   innerShadowSoftness: 0.5
+  shapeOperand:
+    target: {fileID: 0}
+    operation: 0
+    smoothing: 0
+  shapeOperands: []
 --- !u!114 &3007414461062568538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -793,6 +819,7 @@ MonoBehaviour:
   pressed: {r: 0.12799999, g: 0.14400001, b: 0.2, a: 1}
   selected: {r: 0.16, g: 0.18, b: 0.25, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &2686199679522008241
 GameObject:
   m_ObjectHideFlags: 0
@@ -882,6 +909,11 @@ MonoBehaviour:
   patternOrigin: {x: 0.5, y: 0.5}
   patternSpeed: {x: 0, y: 0}
   patternOpacity: 1
+  patternSource: 0
+  patternTexture: {fileID: 0}
+  patternShape: 1
+  patternColorMode: 0
+  patternGradient: {fileID: 0}
   enableBorderGlow: 0
   borderGlowColor: {r: 1, g: 1, b: 1, a: 1}
   borderGlowWidth: 2
@@ -896,6 +928,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -1111,10 +1144,17 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
   innerShadowSoftness: 0.5
+  shapeOperand:
+    target: {fileID: 0}
+    operation: 0
+    smoothing: 0
+  shapeOperands: []
 --- !u!114 &1404299335474213953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1194,6 +1234,7 @@ MonoBehaviour:
   pressed: {r: 0.12799999, g: 0.14400001, b: 0.2, a: 1}
   selected: {r: 0.16, g: 0.18, b: 0.25, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &3338975319616440350
 GameObject:
   m_ObjectHideFlags: 0
@@ -1346,6 +1387,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gear.Utilities::Gear.Utilities.UI.ImageExtensions.GearThemeColorTarget
   tokenId: Text
   target: {fileID: 2111031469849006624}
+  transitionAudio: {fileID: 0}
+  transitionClip: {fileID: 0}
 --- !u!1 &3901865543980686949
 GameObject:
   m_ObjectHideFlags: 0
@@ -1437,6 +1480,11 @@ MonoBehaviour:
   patternOrigin: {x: 0.5, y: 0.5}
   patternSpeed: {x: 0, y: 0}
   patternOpacity: 1
+  patternSource: 0
+  patternTexture: {fileID: 0}
+  patternShape: 1
+  patternColorMode: 0
+  patternGradient: {fileID: 0}
   enableBorderGlow: 0
   borderGlowColor: {r: 1, g: 1, b: 1, a: 1}
   borderGlowWidth: 2
@@ -1451,6 +1499,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -1666,10 +1715,17 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 0
   innerShadowSoftness: 0.5
+  shapeOperand:
+    target: {fileID: 0}
+    operation: 0
+    smoothing: 0
+  shapeOperands: []
 --- !u!114 &8483335628845280056
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1684,6 +1740,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gear.Utilities::Gear.Utilities.UI.ImageExtensions.GearThemeColorTarget
   tokenId: Surface
   target: {fileID: 7519698750415361824}
+  transitionAudio: {fileID: 0}
+  transitionClip: {fileID: 0}
 --- !u!1 &4432322385081600737
 GameObject:
   m_ObjectHideFlags: 0
@@ -1773,6 +1831,11 @@ MonoBehaviour:
   patternOrigin: {x: 0.5, y: 0.5}
   patternSpeed: {x: 0, y: 0}
   patternOpacity: 1
+  patternSource: 0
+  patternTexture: {fileID: 0}
+  patternShape: 1
+  patternColorMode: 0
+  patternGradient: {fileID: 0}
   enableBorderGlow: 0
   borderGlowColor: {r: 1, g: 1, b: 1, a: 1}
   borderGlowWidth: 2
@@ -1787,6 +1850,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -2002,10 +2066,17 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 8
   innerShadowSoftness: 0.5
+  shapeOperand:
+    target: {fileID: 0}
+    operation: 0
+    smoothing: 0
+  shapeOperands: []
 --- !u!114 &3430897675544022954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2085,6 +2156,7 @@ MonoBehaviour:
   pressed: {r: 0.12799999, g: 0.14400001, b: 0.2, a: 1}
   selected: {r: 0.16, g: 0.18, b: 0.25, a: 1}
   disabled: {r: 0.5, g: 0.5, b: 0.5, a: 0.45}
+  colorsInitialized: 0
 --- !u!1 &5584456727737475847
 GameObject:
   m_ObjectHideFlags: 0
@@ -2237,6 +2309,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gear.Utilities::Gear.Utilities.UI.ImageExtensions.GearThemeColorTarget
   tokenId: TextSecondary
   target: {fileID: 2909642818020382415}
+  transitionAudio: {fileID: 0}
+  transitionClip: {fileID: 0}
 --- !u!1 &6974067492977234607
 GameObject:
   m_ObjectHideFlags: 0
@@ -2323,6 +2397,11 @@ MonoBehaviour:
   patternOrigin: {x: 0.5, y: 0.5}
   patternSpeed: {x: 0, y: 0}
   patternOpacity: 1
+  patternSource: 0
+  patternTexture: {fileID: 0}
+  patternShape: 1
+  patternColorMode: 0
+  patternGradient: {fileID: 0}
   enableBorderGlow: 0
   borderGlowColor: {r: 1, g: 1, b: 1, a: 1}
   borderGlowWidth: 2
@@ -2337,6 +2416,7 @@ MonoBehaviour:
   clipAmount: 1
   clipReverse: 0
   clipSoftness: 1
+  clipAngleOffset: 0
   appendShadow: 0
   shadowOffsetLocal: {x: 8, y: -8}
   shadowColor: {r: 0, g: 0, b: 0, a: 0.5}
@@ -2552,7 +2632,14 @@ MonoBehaviour:
   dashSoftness: 0
   dashRounded: 0
   dashOffset: 0
+  gradientGlow: 0
+  gradientOutline: 0
   enableInnerShadow: 0
   innerShadowColor: {r: 0, g: 0, b: 0, a: 1}
   innerShadowWidth: 0
   innerShadowSoftness: 0.5
+  shapeOperand:
+    target: {fileID: 0}
+    operation: 0
+    smoothing: 0
+  shapeOperands: []

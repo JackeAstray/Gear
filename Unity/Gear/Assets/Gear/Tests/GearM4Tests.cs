@@ -12,6 +12,23 @@ namespace Gear.Tests
         public void TearDown() => GearImageExQuality.SetMode(GearImageExQuality.Mode.Full);
 
         [Test]
+        public void StandardMode_TogglesGlobalKeyword()
+        {
+            GearImageExQuality.SetMode(GearImageExQuality.Mode.Standard);
+            Assert.AreEqual(GearImageExQuality.Mode.Standard, GearImageExQuality.Current);
+            Assert.IsTrue(Shader.IsKeywordEnabled(GearImageExQuality.StandardKeyword));
+            Assert.IsFalse(Shader.IsKeywordEnabled(GearImageExQuality.LiteKeyword));
+
+            GearImageExQuality.SetLite(true);
+            Assert.IsTrue(Shader.IsKeywordEnabled(GearImageExQuality.LiteKeyword));
+            Assert.IsFalse(Shader.IsKeywordEnabled(GearImageExQuality.StandardKeyword));
+
+            GearImageExQuality.SetMode(GearImageExQuality.Mode.Full);
+            Assert.IsFalse(Shader.IsKeywordEnabled(GearImageExQuality.LiteKeyword));
+            Assert.IsFalse(Shader.IsKeywordEnabled(GearImageExQuality.StandardKeyword));
+        }
+
+        [Test]
         public void LiteMode_TogglesGlobalKeyword()
         {
             GearImageExQuality.SetLite(true);

@@ -127,7 +127,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             if (m_Material && MaterialMode == MaterialMode.Shared)
             {
                 InitValuesFromSharedMaterial();
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
@@ -157,18 +157,10 @@ namespace Gear.Utilities.UI.ImageExtensions
             AlphaThreshold = alphaThreshold;
             CameraTexture = cameraTexture;
 
-            triangle.OnValidate();
-            circle.OnValidate();
-            rectangle.OnValidate();
-            pentagon.OnValidate();
-            hexagon.OnValidate();
-            chamferBox.OnValidate();
-            quadrilateral.OnValidate();
-            nStarPolygon.OnValidate();
-            heart.OnValidate();
-            blobbyCross.OnValidate();
-            squircle.OnValidate();
-            nTriangleRounded.OnValidate();
+            foreach (IUIImageComponent component in ImageComponents)
+            {
+                component.OnValidate();
+            }
 
             gradientEffect.OnValidate();
 
@@ -244,7 +236,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             base.SetVerticesDirty();
 
             base.OnValidate();
-            base.SetMaterialDirty();
+            SetMaterialDirty();
         }
 #endif
         /// <summary>
@@ -298,19 +290,13 @@ namespace Gear.Utilities.UI.ImageExtensions
         /// </summary>
         private void InitializeComponents()
         {
-            circle.Init(m_Material, material, rectTransform);
-            triangle.Init(m_Material, material, rectTransform);
-            rectangle.Init(m_Material, material, rectTransform);
-            pentagon.Init(m_Material, material, rectTransform);
-            hexagon.Init(m_Material, material, rectTransform);
-            chamferBox.Init(m_Material, material, rectTransform);
-            quadrilateral.Init(m_Material, material, rectTransform);
-            nStarPolygon.Init(m_Material, material, rectTransform);
-            heart.Init(m_Material, material, rectTransform);
-            blobbyCross.Init(m_Material, material, rectTransform);
-            squircle.Init(m_Material, material, rectTransform);
-            nTriangleRounded.Init(m_Material, material, rectTransform);
+            foreach (IUIImageComponent component in ImageComponents)
+            {
+                component.Init(m_Material, material, rectTransform);
+            }
+
             gradientEffect.Init(m_Material, material, rectTransform);
+            m_lastGradientRotation = gradientEffect.Rotation;
         }
 
         /// <summary>
@@ -381,6 +367,7 @@ namespace Gear.Utilities.UI.ImageExtensions
 
             // 销毁运行时创建的动态材质，避免长时间运行/切场景时材质泄漏
             ReleaseDynamicMaterial();
+            ReleaseAnimatedMaterial();
             RemoveSharedMaterialDiagnostics(m_Material);
 
             // 销毁运行时生成的过渡渐变纹理（用户资产不销毁），防止每组件泄漏一张原生纹理
@@ -405,34 +392,21 @@ namespace Gear.Utilities.UI.ImageExtensions
         {
             if (toggle)
             {
-                circle.onComponentSettingsChanged += OnComponentSettingsChanged;
-                triangle.onComponentSettingsChanged += OnComponentSettingsChanged;
-                rectangle.onComponentSettingsChanged += OnComponentSettingsChanged;
-                pentagon.onComponentSettingsChanged += OnComponentSettingsChanged;
-                hexagon.onComponentSettingsChanged += OnComponentSettingsChanged;
-                chamferBox.onComponentSettingsChanged += OnComponentSettingsChanged;
-                quadrilateral.onComponentSettingsChanged += OnComponentSettingsChanged;
-                nStarPolygon.onComponentSettingsChanged += OnComponentSettingsChanged;
-                heart.onComponentSettingsChanged += OnComponentSettingsChanged;
-                blobbyCross.onComponentSettingsChanged += OnComponentSettingsChanged;
-                squircle.onComponentSettingsChanged += OnComponentSettingsChanged;
-                nTriangleRounded.onComponentSettingsChanged += OnComponentSettingsChanged;
+                foreach (IUIImageComponent component in ImageComponents)
+                {
+                    component.onComponentSettingsChanged += OnComponentSettingsChanged;
+                }
+
+                m_lastGradientRotation = gradientEffect.Rotation;
                 gradientEffect.onComponentSettingsChanged += OnComponentSettingsChanged;
             }
             else
             {
-                circle.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                triangle.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                rectangle.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                pentagon.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                hexagon.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                chamferBox.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                quadrilateral.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                nStarPolygon.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                heart.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                blobbyCross.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                squircle.onComponentSettingsChanged -= OnComponentSettingsChanged;
-                nTriangleRounded.onComponentSettingsChanged -= OnComponentSettingsChanged;
+                foreach (IUIImageComponent component in ImageComponents)
+                {
+                    component.onComponentSettingsChanged -= OnComponentSettingsChanged;
+                }
+
                 gradientEffect.onComponentSettingsChanged -= OnComponentSettingsChanged;
             }
         }
@@ -450,7 +424,22 @@ namespace Gear.Utilities.UI.ImageExtensions
         /// <param name="e"></param>
         private void OnComponentSettingsChanged(object sender, EventArgs e)
         {
-            base.SetMaterialDirty();
+            if (ReferenceEquals(sender, gradientEffect))
+            {
+                if (!Mathf.Approximately(m_lastGradientRotation, gradientEffect.Rotation))
+                {
+                    m_lastGradientRotation = gradientEffect.Rotation;
+                    MarkMaterialDirty(MaterialDirtyGroup.GradientRotation);
+                }
+                else
+                {
+                    MarkMaterialDirty(MaterialDirtyGroup.Gradient);
+                }
+
+                return;
+            }
+
+            MarkMaterialDirty(MaterialDirtyGroup.All);
         }
 
 
@@ -462,7 +451,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             // 尺寸变化必须重建网格：SDF 阴影 quad 的外扩量、形状坐标都按当前尺寸生成。
             // 只 SetMaterialDirty 会让首次 layout 前生成的“零尺寸阴影”一直留在 Canvas 里。
             base.SetVerticesDirty();
-            base.SetMaterialDirty();
+            SetMaterialDirty();
         }
     }
 }

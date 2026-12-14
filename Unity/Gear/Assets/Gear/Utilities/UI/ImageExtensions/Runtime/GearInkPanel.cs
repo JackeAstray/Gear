@@ -29,6 +29,7 @@ namespace Gear.Utilities.UI.ImageExtensions
         private float target = 1f;
         private bool animating;
         private float wait = -1f;
+        private bool m_settingsApplied;
 
         /// <summary>当前进度（0 隐藏，1 显示）。</summary>
         public float Progress => current;
@@ -112,7 +113,7 @@ namespace Gear.Utilities.UI.ImageExtensions
         public void Step(float delta)
         {
             if (delta <= 0f) return;
-            ApplySettings();
+            if (!m_settingsApplied) ApplySettings();
             if (image == null) return;
 
             if (animating)
@@ -145,6 +146,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             if (image == null) image = GetComponent<ImageEx>();
             if (image == null) return;
 
+            m_settingsApplied = true;
             image.EnableInkPanel = true;
             image.InkOrigin = origin;
             image.InkSoftness = softness;

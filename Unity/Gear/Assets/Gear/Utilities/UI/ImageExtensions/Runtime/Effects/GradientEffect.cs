@@ -99,6 +99,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             get => rotation;
             set
             {
+                if (Mathf.Approximately(rotation, value)) return;
                 rotation = value;
                 if (shouldModifySharedMat)
                 {
@@ -327,6 +328,14 @@ namespace Gear.Utilities.UI.ImageExtensions
         /// <param name="material"></param>
         /// <param name="otherProperties"></param>
         /// <exception cref="ArgumentOutOfRangeException"></exception>
+        /// <summary>
+        /// 动画热路径专用：只写旋转 uniform，不重写渐变颜色数组。
+        /// </summary>
+        internal void WriteRotation(ref Material material)
+        {
+            material.SetFloat(gradientRotation_Sp, rotation);
+        }
+
         public void ModifyMaterial(ref Material material, params object[] otherProperties)
         {
             // 渐变类型/渐变纹理已改为 shader 内的 uniform 运行时分支（见 RM_Gradient.cginc），

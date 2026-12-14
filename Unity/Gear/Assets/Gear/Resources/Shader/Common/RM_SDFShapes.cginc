@@ -54,6 +54,14 @@ uniform int _DrawShape;   // 对齐 C# DrawShape 枚举：0=None 1=Circle ... 12
 
     uniform float _NTriangleRoundedTime;
     uniform float _NTriangleRoundedNumber;
+    uniform float _RoundedXSize;
+    uniform float _RoundedXThickness;
+
+    uniform float _RingSize;
+    uniform float _RingThickness;
+    uniform float _RingProgress;
+    uniform float _RingStartAngle;
+    uniform int _RingClockwise;
 
 // ---------- 公共辅助函数 ----------
 
@@ -416,6 +424,60 @@ half RM_NTriangleRoundedScene(float4 additionalData)
 
 // ---------- SDF 分发 ----------
 
+half RM_RoundedXScene(float4 additionalData)
+{
+    float2 uv = additionalData.xy;
+    float2 size = max(float2(additionalData.z, additionalData.w), float2(1, 1));
+    float minSide = max(min(size.x, size.y), 1.0);
+    float2 p = abs((2.0 * uv - size) / minSide);
+    float w = max(_RoundedXSize, 0.01);
+    float r = max(_RoundedXThickness, 0.0);
+    float d = length(p - min(p.x + p.y, w) * 0.5) - r;
+    return d * minSide * 0.5;
+}
+
+half RM_RingScene(float4 additionalData)
+{
+    float2 uv = additionalData.xy;
+    float2 size = max(float2(additionalData.z, additionalData.w), float2(1, 1));
+    float minSide = max(min(size.x, size.y), 1.0);
+    float2 p = (2.0 * uv - size) / minSide;
+    float radius = max(_RingSize, 0.001) * 0.5;
+    float th = max(_RingThickness, 0.001);
+    float progress = saturate(_RingProgress);
+    if (progress <= 0.0001) return 1e4;
+
+    float d;
+    if (progress >= 0.9999)
+    {
+        d = abs(length(p) - radius) - th * 0.5;
+    }
+    else
+    {
+        const float TAU = 6.2831853;
+        float start = radians(_RingStartAngle);
+        float dir = _RingClockwise > 0.5 ? 1.0 : -1.0;
+        float sweep = TAU * progress;
+        float ang = atan2(p.y, p.x);
+        float rel = frac(dir * (start - ang) / TAU + 1.0);
+        float centerDist;
+        if (rel <= progress)
+        {
+            centerDist = abs(length(p) - radius);
+        }
+        else
+        {
+            float endAngle = start - dir * sweep;
+            float2 e0 = radius * float2(cos(start), sin(start));
+            float2 e1 = radius * float2(cos(endAngle), sin(endAngle));
+            centerDist = min(length(p - e0), length(p - e1));
+        }
+        d = centerDist - th * 0.5;
+    }
+
+    return d * minSide * 0.5;
+}
+
 void RM_ComputeSdfData(float4 shapeData, float falloffDistance, out float sdfData, out float pixelScale)
 {
     sdfData = 0;
@@ -434,6 +496,8 @@ void RM_ComputeSdfData(float4 shapeData, float falloffDistance, out float sdfDat
     else if (_DrawShape == 10)  sdfData = RM_BlobbyCrossScene(shapeData);
     else if (_DrawShape == 11)  sdfData = RM_SquircleScene(shapeData);
     else if (_DrawShape == 12)  sdfData = RM_NTriangleRoundedScene(shapeData);
+    else if (_DrawShape == 13)  sdfData = RM_RoundedXScene(shapeData);
+    else if (_DrawShape == 14)  sdfData = RM_RingScene(shapeData);
 }
 
 #endif // RM_SDF_SHAPES

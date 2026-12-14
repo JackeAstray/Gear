@@ -17,7 +17,7 @@ namespace Gear.EditorTools.ImageExtensions
         private SerializedProperty spCameraTexture;
         private SerializedProperty spAppendShadow;
         private SerializedProperty spShadowOffsetLocal;
-        private SerializedProperty spCircle, spTriangle, spRectangle, spPentagon, spHexagon, spChamferBox, spQuadrilateral, spNStarPolygon, spHeart, spBlobbyCross, spSquircle, spNTriangleRounded;
+        private SerializedProperty spCircle, spTriangle, spRectangle, spPentagon, spHexagon, spChamferBox, spQuadrilateral, spNStarPolygon, spHeart, spBlobbyCross, spSquircle, spNTriangleRounded, spRoundedX, spRing;
         private SerializedProperty spPreserveAspect;
         private SerializedProperty spSpriteFill;
         private SerializedProperty spFillMethod, spFillOrigin, spFillAmount, spFillClockwise;
@@ -185,6 +185,8 @@ namespace Gear.EditorTools.ImageExtensions
             spBlobbyCross = serializedObject.FindProperty("blobbyCross");
             spSquircle = serializedObject.FindProperty("squircle");
             spNTriangleRounded = serializedObject.FindProperty("nTriangleRounded");
+            spRoundedX = serializedObject.FindProperty("roundedX");
+            spRing = serializedObject.FindProperty("ring");
 
             spPreserveAspect = serializedObject.FindProperty("m_PreserveAspect");
             spSpriteFill = serializedObject.FindProperty("spriteFillMode");

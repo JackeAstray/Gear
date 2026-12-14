@@ -426,7 +426,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             {
                 if (borderGlowPosition == value) return;
                 borderGlowPosition = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.BorderGlowPosition);
             }
         }
 
@@ -439,7 +439,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = Mathf.Clamp01(value);
                 if (Mathf.Approximately(borderGlowHover, value)) return;
                 borderGlowHover = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.BorderGlowHover);
             }
         }
 
@@ -534,7 +534,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = new Vector2(Mathf.Clamp01(value.x), Mathf.Clamp01(value.y));
                 if (spotlightPosition == value) return;
                 spotlightPosition = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.SpotlightPosition);
             }
         }
 
@@ -547,7 +547,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = Mathf.Clamp01(value);
                 if (Mathf.Approximately(spotlightHover, value)) return;
                 spotlightHover = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.SpotlightHover);
             }
         }
 

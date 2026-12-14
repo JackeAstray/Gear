@@ -27,7 +27,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             set
             {
                 appendShadow = value;
-                base.SetMaterialDirty();
+                SetMaterialDirty();
                 base.SetVerticesDirty();
             }
         }
@@ -38,7 +38,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             set
             {
                 shadowOffsetLocal = value;
-                base.SetMaterialDirty();
+                SetMaterialDirty();
                 base.SetVerticesDirty();
             }
         }
@@ -232,8 +232,34 @@ namespace Gear.Utilities.UI.ImageExtensions
         [SerializeField] private BlobbyCrossImg blobbyCross = new BlobbyCrossImg();
         [SerializeField] private SquircleImg squircle = new SquircleImg();
         [SerializeField] private NTriangleRoundedImg nTriangleRounded = new NTriangleRoundedImg();
+        [SerializeField] private RoundedXImg roundedX = new RoundedXImg();
+        [SerializeField] private RingImg ring = new RingImg();
 
         [SerializeField] private GradientEffect gradientEffect = new GradientEffect();
+
+        private IUIImageComponent[] imageComponents;
+
+        /// <summary>
+        /// 所有 ImageEx 子组件的统一注册表：校验 / 初始化 / 材质读写 / 事件订阅只遍历一次，
+        /// 避免每新增一个形状就要在 5 个 partial 里各加一行。
+        /// </summary>
+        private IUIImageComponent[] ImageComponents
+        {
+            get
+            {
+                if (imageComponents == null)
+                {
+                    imageComponents = new IUIImageComponent[]
+                    {
+                        circle, triangle, rectangle, pentagon, hexagon, chamferBox,
+                        quadrilateral, nStarPolygon, heart, blobbyCross, squircle, nTriangleRounded,
+                        roundedX, ring,
+                    };
+                }
+
+                return imageComponents;
+            }
+        }
 
         // -------------------- 色调滤镜（TONE） --------------------
         [SerializeField] private ToneFilter m_ToneFilter = ToneFilter.None;

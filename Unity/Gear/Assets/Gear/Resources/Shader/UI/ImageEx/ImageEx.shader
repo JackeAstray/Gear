@@ -184,6 +184,7 @@ Shader "ReunionMovement/UI/ImageEx"
         _TopoSpeed ("滚动速度", float) = 0.2
         _TopoFalloff ("中心衰减", Range(0, 1)) = 0
 
+
         // 墨团揭示（Ink Panel）
         _EnableInkPanel ("启用墨团揭示", int) = 0
         _InkProgress ("墨团进度", Range(0, 1)) = 1
@@ -363,7 +364,8 @@ Shader "ReunionMovement/UI/ImageEx"
             
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
-            #pragma multi_compile_local _ GEAR_UI_LITE
+            // 全局质量档：GearImageExQuality 通过 Shader.EnableKeyword 控制，必须是全局 multi_compile（local 只对单个材质生效）。
+            #pragma multi_compile _ GEAR_UI_LITE GEAR_UI_STANDARD
 
             // 形状与描边原先也是 multi_compile（13 形状 × 4 描边 = 52 倍变体膨胀）。
             // 改为运行时分支后，ImageEx 只剩下面这两轴变体（4 个），
@@ -562,6 +564,12 @@ Shader "ReunionMovement/UI/ImageEx"
                 // 过渡纹理屏幕空间采样的基底：面板在屏幕上的中心 / 轴向 / 高度（像素）。
                 // 用它构造“贴合面板、但不吃透视”的刚性 2D 坐标系：
                 // 图案随面板移动、旋转、缩放，但不会被斜视拉成椭圆。
+                OUT.transitionScreen = float4(0, 0, 1, 0);
+                OUT.transitionAxes = float4(1, 0, 0, 1);
+
+                // 屏幕空间过渡基底只在启用时计算：3 次 ClipPos + 归一化对普通 UI 是纯浪费。
+                if (_TransitionScreenSpace > 0.5)
+                {
                 float2 quadNorm = (v.uv1 - 0.001) / 0.998;
                 float3 quadCenterLocal = (abs(v.size.x) + abs(v.size.y) < 1e-6)
                     ? float3(0, 0, 0)
@@ -585,6 +593,7 @@ Shader "ReunionMovement/UI/ImageEx"
                 float2 ey = length(eyOrtho) > 1e-5 ? normalize(eyOrtho) : float2(0, 1);
                 OUT.transitionScreen = float4(cPx, max(length(yPx) * 2.0, 1.0), 0);
                 OUT.transitionAxes = float4(ex, ey);
+                }
                 OUT.screenPos = ComputeScreenPos(OUT.vertex);
 
                 OUT.color = v.color * _Color;
@@ -634,11 +643,16 @@ Shader "ReunionMovement/UI/ImageEx"
 
                 // 过渡 UV 的像素宽高比：用屏幕空间导数算，
                 // 相机任意视角 / 过渡纹理任意旋转角度下，点阵都按正方像素采样，不会被拉长
-                float transitionAspect = RM_TransitionUvAspect(transitionBaseUv, IN.quadAspect);
+                float transitionAspect = 1.0;
+                // 没有过渡时不要付 ddx/ddy 的导数成本；绝大多数 UI 实例走这条路径。
+                if (_TransitionMode != 0)
+                {
+                    transitionAspect = RM_TransitionUvAspect(transitionBaseUv, IN.quadAspect);
+                }
 
                 // 屏幕空间采样：图案贴合面板（中心 / 轴向 / 高度），但不跟随 3D 平面的透视。
                 // 摄像机任意角度、纹理任意旋转角度都保持正常比例，同时随面板一起移动/旋转/缩放。
-                if (_TransitionScreenSpace > 0.5)
+                if (_TransitionMode != 0 && _TransitionScreenSpace > 0.5)
                 {
                     const float2 dPx = IN.vertex.xy - IN.transitionScreen.xy;
                     const float hPx = max(IN.transitionScreen.z, 1.0);
@@ -903,13 +917,21 @@ Shader "ReunionMovement/UI/ImageEx"
                 }
 
                 // 像素幕帘：只乘 alpha，最后一步再叠（与软遮罩/裁剪可组合）
-                RM_ApplyPixelCurtain(color, IN.shapeData, texcoord, IN.size);
+                #if !defined(GEAR_UI_LITE)
+                    RM_ApplyPixelCurtain(color, IN.shapeData, texcoord, IN.size);
+                #endif
 
                 // 地形等值线：在 alpha 之后加色，被幕帘遮住的格子不会发光
-                RM_ApplyTopographic(color, IN.shapeData, texcoord, IN.size);
+                #if !defined(GEAR_UI_LITE) && !defined(GEAR_UI_STANDARD)
+                    RM_ApplyTopographic(color, IN.shapeData, texcoord, IN.size);
+                #endif
 
                 // 墨团揭示：最后乘 alpha，可与其上的加色效果共存
-                RM_ApplyInkPanel(color, IN.shapeData, texcoord, IN.size);
+                #if !defined(GEAR_UI_LITE) && !defined(GEAR_UI_STANDARD)
+                    RM_ApplyInkPanel(color, IN.shapeData, texcoord, IN.size);
+                #endif
+
+
 
                 // 指针聚光：软遮罩之后、抖动之前；只加色不改 alpha
                 #if !defined(GEAR_UI_LITE)
@@ -917,7 +939,7 @@ Shader "ReunionMovement/UI/ImageEx"
                 #endif
 
                 // 点阵图案：同样只加色，可与聚光/图案叠加
-                #if !defined(GEAR_UI_LITE)
+                #if !defined(GEAR_UI_LITE) && !defined(GEAR_UI_STANDARD)
                     RM_ApplyDotMatrix(color, IN.shapeData, texcoord, IN.size);
                 #endif
 

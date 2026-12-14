@@ -43,7 +43,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = Mathf.Clamp01(value);
                 if (Mathf.Approximately(curtainProgress, value)) return;
                 curtainProgress = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.CurtainProgress);
             }
         }
 

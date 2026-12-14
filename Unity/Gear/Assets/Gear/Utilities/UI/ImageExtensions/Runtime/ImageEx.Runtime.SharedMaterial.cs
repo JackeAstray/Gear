@@ -1,9 +1,228 @@
+using System;
 using UnityEngine;
 
 namespace Gear.Utilities.UI.ImageExtensions
 {
     public partial class ImageEx
     {
+        /// <summary>
+        /// 材质脏区：动画每帧只改少量 uniform 时，只重写对应分组，
+        /// 避免整份材质 ~200 次 Set 调用与 Pooled 探针材质重建。
+        /// </summary>
+        [Flags]
+        private enum MaterialDirtyGroup
+        {
+            None = 0,
+            CustomTime = 1 << 0,
+            TransitionRate = 1 << 1,
+            ToneIntensity = 1 << 2,
+            ColorIntensity = 1 << 3,
+            BlurIntensity = 1 << 4,
+            SamplingIntensity = 1 << 5,
+            EdgeWidth = 1 << 6,
+            DetailIntensity = 1 << 7,
+            GradientOffset = 1 << 8,
+            Gradient = 1 << 9,
+            SpotlightHover = 1 << 10,
+            SpotlightPosition = 1 << 11,
+            BorderGlowHover = 1 << 12,
+            BorderGlowPosition = 1 << 13,
+            GradientRotation = 1 << 14,
+            InkProgress = 1 << 15,
+            CurtainProgress = 1 << 16,
+            ClipAmount = 1 << 17,
+            All = 0x7FFFFFFF,
+        }
+
+        private MaterialDirtyGroup m_dirtyGroups = MaterialDirtyGroup.All;
+        private Material m_lastBaseMaterial;
+        private Material m_lastMaterial;
+        private Material m_cachedPooledMaterial;
+        private Material m_cachedPooledTemplate;
+        private float m_lastGradientRotation;
+
+        /// <summary>
+        /// 所有常规 setter 走这里：标记整份材质需要重写。
+        /// </summary>
+        public override void SetMaterialDirty()
+        {
+            m_dirtyGroups = MaterialDirtyGroup.All;
+            base.SetMaterialDirty();
+        }
+
+        /// <summary>
+        /// 动画热路径走这里：只标记受影响的分组，不触发整份 uniform 重写。
+        /// </summary>
+        private void MarkMaterialDirty(MaterialDirtyGroup group)
+        {
+            m_dirtyGroups |= group;
+            base.SetMaterialDirty();
+        }
+
+
+        /// <summary>
+        /// 动画热路径：只重写被标记的分组，其余 uniform 保持当前材质里的值。
+        /// <para>只有明确知道“这一帧只改了这些字段”的 setter 才允许调用。</para>
+        /// </summary>
+        private void WriteAnimatedUniforms(Material mat, MaterialDirtyGroup groups)
+        {
+            if (mat == null) return;
+
+            if ((groups & MaterialDirtyGroup.CustomTime) != 0)
+                mat.SetFloat(customTime_Sp, customTime);
+
+            if ((groups & MaterialDirtyGroup.TransitionRate) != 0)
+                mat.SetFloat(transitionRate_Sp, transitionRate);
+
+            if ((groups & MaterialDirtyGroup.ToneIntensity) != 0)
+                mat.SetFloat(toneIntensity_Sp, m_ToneIntensity);
+
+            if ((groups & MaterialDirtyGroup.ColorIntensity) != 0)
+                mat.SetFloat(colorIntensity_Sp, m_ColorIntensity);
+
+            if ((groups & MaterialDirtyGroup.BlurIntensity) != 0)
+                mat.SetFloat(blurIntensity_Sp, blurIntensity);
+
+            if ((groups & MaterialDirtyGroup.SamplingIntensity) != 0)
+                mat.SetFloat(samplingIntensity_Sp, m_SamplingIntensity);
+
+            if ((groups & MaterialDirtyGroup.EdgeWidth) != 0)
+                mat.SetFloat(edgeWidth_Sp, m_EdgeWidth);
+
+            if ((groups & MaterialDirtyGroup.DetailIntensity) != 0)
+                mat.SetFloat(detailIntensity_Sp, m_DetailIntensity);
+
+            if ((groups & MaterialDirtyGroup.GradientOffset) != 0)
+                mat.SetFloat(gradientOffset_Sp, m_GradientOffset);
+
+            if ((groups & MaterialDirtyGroup.SpotlightHover) != 0)
+                mat.SetFloat(spotlightHover_Sp, spotlightHover);
+
+            if ((groups & MaterialDirtyGroup.SpotlightPosition) != 0)
+                mat.SetVector(spotlightPosition_Sp, new Vector4(spotlightPosition.x, spotlightPosition.y, 0, 0));
+
+            if ((groups & MaterialDirtyGroup.BorderGlowHover) != 0)
+                mat.SetFloat(borderGlowHover_Sp, borderGlowHover);
+
+            if ((groups & MaterialDirtyGroup.BorderGlowPosition) != 0)
+                mat.SetVector(borderGlowPosition_Sp, new Vector4(borderGlowPosition.x, borderGlowPosition.y, 0, 0));
+
+            if ((groups & MaterialDirtyGroup.ClipAmount) != 0)
+                mat.SetFloat(clipAmount_Sp, clipAmount);
+
+            if ((groups & MaterialDirtyGroup.InkProgress) != 0)
+                mat.SetFloat(inkProgress_Sp, inkProgress);
+
+            if ((groups & MaterialDirtyGroup.CurtainProgress) != 0)
+                mat.SetFloat(curtainProgress_Sp, curtainProgress);
+
+            if ((groups & MaterialDirtyGroup.GradientRotation) != 0)
+                gradientEffect.WriteRotation(ref mat);
+
+            if ((groups & MaterialDirtyGroup.Gradient) != 0)
+                gradientEffect.ModifyMaterial(ref mat);
+        }
+
+
+        private Material m_animatedMaterial;
+        private Material m_animatedTemplate;
+
+        /// <summary>
+        /// Pooled 模式遇到逐帧动画时，不再把每帧唯一的 uniform 塞进全局材质池
+        /// （否则池会按帧增长直至 4096 上限）。改为实例私有的动画材质：
+        /// 首次切换时整份写入，之后每帧只写脏分组。
+        /// </summary>
+        private Material AcquireAnimatedMaterial(Material template)
+        {
+            if (m_animatedMaterial != null && ReferenceEquals(m_animatedTemplate, template))
+            {
+                WriteAnimatedUniforms(m_animatedMaterial, m_dirtyGroups);
+                m_dirtyGroups = MaterialDirtyGroup.None;
+                return m_animatedMaterial;
+            }
+
+            ReleaseAnimatedMaterial();
+            if (template == null) return null;
+
+            m_animatedMaterial = new Material(template)
+            {
+                name = template.name + " [ImageEx Animated]",
+                hideFlags = HideFlags.DontSave,
+            };
+            m_animatedTemplate = template;
+            WriteMaterialUniforms(m_animatedMaterial);
+            m_dirtyGroups = MaterialDirtyGroup.None;
+            return m_animatedMaterial;
+        }
+
+        private void ReleaseAnimatedMaterial()
+        {
+            if (m_animatedMaterial == null)
+            {
+                m_animatedTemplate = null;
+                return;
+            }
+
+            if (Application.isPlaying)
+                UnityEngine.Object.Destroy(m_animatedMaterial);
+            else
+                UnityEngine.Object.DestroyImmediate(m_animatedMaterial);
+
+            m_animatedMaterial = null;
+            m_animatedTemplate = null;
+        }
+
+        /// <summary>
+        /// Pooled 材质解析：优先保持已切换的动画私有材质；没有动画时按 uniform 签名复用池材质。
+        /// </summary>
+        /// <summary>
+        /// 为当前设置生成一份样本材质，交给池按 uniform 签名做去重/复用。
+        /// </summary>
+        private Material AcquirePooledMaterial(Material template)
+        {
+            Material probe = new Material(template)
+            {
+                hideFlags = HideFlags.DontSave,
+            };
+            WriteMaterialUniforms(probe);
+            return ImageExMaterialPool.Acquire(probe);
+        }
+
+        private Material ResolvePooledMaterial(Material baseMaterial)
+        {
+            if (m_animatedMaterial != null && !ReferenceEquals(m_animatedTemplate, baseMaterial))
+                ReleaseAnimatedMaterial();
+
+            if (m_animatedMaterial != null && m_dirtyGroups != MaterialDirtyGroup.All)
+            {
+                if (m_dirtyGroups != MaterialDirtyGroup.None)
+                {
+                    WriteAnimatedUniforms(m_animatedMaterial, m_dirtyGroups);
+                    m_dirtyGroups = MaterialDirtyGroup.None;
+                }
+
+                return m_animatedMaterial;
+            }
+
+            if (m_dirtyGroups != MaterialDirtyGroup.None && m_dirtyGroups != MaterialDirtyGroup.All)
+                return AcquireAnimatedMaterial(baseMaterial);
+
+            ReleaseAnimatedMaterial();
+
+            if (m_dirtyGroups == MaterialDirtyGroup.None
+                && m_cachedPooledMaterial != null
+                && ReferenceEquals(m_cachedPooledTemplate, baseMaterial))
+            {
+                return m_cachedPooledMaterial;
+            }
+
+            Material pooled = AcquirePooledMaterial(baseMaterial);
+            m_cachedPooledMaterial = pooled;
+            m_cachedPooledTemplate = baseMaterial;
+            m_dirtyGroups = MaterialDirtyGroup.None;
+            return pooled;
+        }
+
         public void InitValuesFromSharedMaterial()
         {
             if (m_Material == null) return;
@@ -87,20 +306,11 @@ namespace Gear.Utilities.UI.ImageExtensions
             shadowScale = Mathf.Clamp(mat.GetFloat(shadowScale_Sp), 0.1f, 4f);
             allowOutOfBoundsShadow = mat.GetFloat(allowOutOfBoundsShadow_Sp) == 1;
 
-            triangle.InitValuesFromMaterial(ref mat);
-            circle.InitValuesFromMaterial(ref mat);
-            rectangle.InitValuesFromMaterial(ref mat);
-            pentagon.InitValuesFromMaterial(ref mat);
-            hexagon.InitValuesFromMaterial(ref mat);
-            chamferBox.InitValuesFromMaterial(ref mat);
-            quadrilateral.InitValuesFromMaterial(ref mat);
-            nStarPolygon.InitValuesFromMaterial(ref mat);
-            heart.InitValuesFromMaterial(ref mat);
-            blobbyCross.InitValuesFromMaterial(ref mat);
-            squircle.InitValuesFromMaterial(ref mat);
-            nTriangleRounded.InitValuesFromMaterial(ref mat);
+            foreach (IUIImageComponent component in ImageComponents)
+            {
+                component.InitValuesFromMaterial(ref mat);
+            }
 
-            // GradientEffect
             gradientEffect.InitValuesFromMaterial(ref mat);
 
             // 色调滤镜

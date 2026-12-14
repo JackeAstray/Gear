@@ -80,6 +80,8 @@ namespace Gear.EditorTools.ImageExtensions
                         case DrawShape.Squircle:
                             EditorGUILayout.PropertyField(spSquircle);
                             break;
+                        case DrawShape.RoundedX: EditorGUILayout.PropertyField(spRoundedX); break;
+                        case DrawShape.Ring: EditorGUILayout.PropertyField(spRing); break;
                         case DrawShape.NTriangleRounded:
                             EditorGUILayout.PropertyField(spNTriangleRounded);
                             break;

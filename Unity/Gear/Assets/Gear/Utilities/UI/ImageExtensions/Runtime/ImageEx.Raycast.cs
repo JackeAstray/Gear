@@ -129,6 +129,10 @@ namespace Gear.Utilities.UI.ImageExtensions
                     return SquircleContains(image, point, size);
                 case DrawShape.NTriangleRounded:
                     return NTriangleRoundedContains(image, point, size);
+                case DrawShape.RoundedX:
+                    return RoundedXContains(image, point, size);
+                case DrawShape.Ring:
+                    return RingContains(image, point, size);
                 default:
                     // 未来新增形状在补测试前先保持矩形命中，避免直接吞掉点击
                     return true;
@@ -170,6 +174,58 @@ namespace Gear.Utilities.UI.ImageExtensions
             float radius = circle.FitToRect ? Mathf.Min(size.x, size.y) * 0.5f : circle.Radius;
             if (radius <= 0f) return false;
             return (point - size * 0.5f).sqrMagnitude <= radius * radius;
+        }
+
+
+        private static bool RoundedXContains(ImageEx image, Vector2 point, Vector2 size)
+        {
+            RoundedXImg shape = image.RoundedX;
+            if (shape == null) return true;
+
+            float minSide = Mathf.Min(size.x, size.y);
+            Vector2 p = (2f * point - size) / minSide;
+            p = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y));
+            float w = Mathf.Max(0.01f, shape.Size);
+            float r = Mathf.Max(0f, shape.Thickness);
+            float m = Mathf.Min(p.x + p.y, w) * 0.5f;
+            Vector2 q = p - new Vector2(m, m);
+            return q.sqrMagnitude <= r * r;
+        }
+
+        private static bool RingContains(ImageEx image, Vector2 point, Vector2 size)
+        {
+            RingImg shape = image.Ring;
+            if (shape == null) return true;
+
+            float progress = Mathf.Clamp01(shape.Progress);
+            if (progress <= 0.0001f) return false;
+
+            float minSide = Mathf.Min(size.x, size.y);
+            Vector2 p = (2f * point - size) / minSide;
+            float radius = Mathf.Max(0.001f, shape.Size) * 0.5f;
+            float th = Mathf.Max(0.001f, shape.Thickness);
+            if (progress >= 0.9999f)
+                return Mathf.Abs(p.magnitude - radius) <= th * 0.5f;
+
+            const float Tau = Mathf.PI * 2f;
+            float start = shape.StartAngle * Mathf.Deg2Rad;
+            float dir = shape.Clockwise ? 1f : -1f;
+            float sweep = Tau * progress;
+            float ang = Mathf.Atan2(p.y, p.x);
+            float rel = Mathf.Repeat(dir * (start - ang) / Tau + 1f, 1f);
+            float centerDist;
+            if (rel <= progress)
+            {
+                centerDist = Mathf.Abs(p.magnitude - radius);
+            }
+            else
+            {
+                float endAngle = start - dir * sweep;
+                Vector2 e0 = new Vector2(Mathf.Cos(start), Mathf.Sin(start)) * radius;
+                Vector2 e1 = new Vector2(Mathf.Cos(endAngle), Mathf.Sin(endAngle)) * radius;
+                centerDist = Mathf.Min((p - e0).magnitude, (p - e1).magnitude);
+            }
+            return centerDist <= th * 0.5f;
         }
 
         private static bool TriangleContains(Vector2 point, Vector2 size)

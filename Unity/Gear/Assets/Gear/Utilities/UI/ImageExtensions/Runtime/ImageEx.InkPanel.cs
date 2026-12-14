@@ -41,7 +41,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 value = Mathf.Clamp01(value);
                 if (Mathf.Approximately(inkProgress, value)) return;
                 inkProgress = value;
-                SetMaterialDirty();
+                MarkMaterialDirty(MaterialDirtyGroup.InkProgress);
             }
         }
 

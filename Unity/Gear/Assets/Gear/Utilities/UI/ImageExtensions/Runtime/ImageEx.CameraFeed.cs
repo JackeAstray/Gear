@@ -27,7 +27,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             {
                 if (cameraTexture == value) return;
                 cameraTexture = value;
-                base.SetMaterialDirty();
+                SetMaterialDirty();
             }
         }
 
