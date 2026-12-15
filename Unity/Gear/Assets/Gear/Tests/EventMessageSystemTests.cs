@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using R3;
 using Gear.Framework.Runtime.EventMessage;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -58,6 +59,28 @@ namespace Gear.Tests
             bus.AddEventListener(EventMessageType.Quit, listener);
             bus.DispatchEvent(EventMessageType.Quit, null);
             Assert.AreEqual(1, count);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Clear_CompletionCallbackCanResubscribe(bool clearAll)
+        {
+            const EventMessageType type = EventMessageType.Tip;
+            int count = 0;
+            int typedCount = 0;
+            using var subscription = bus.AsObservable(type).Subscribe(_ => { }, (R3.Result result) =>
+            {
+                bus.AddEventListener(type, e => count++);
+                bus.AddEventListenerTyped<int>(type, e => typedCount++);
+            });
+
+            if (clearAll) bus.Clear();
+            else bus.ClearEventTypeListeners(type);
+
+            bus.DispatchEvent(type, 1);
+            bus.DispatchEventTyped(type, 1);
+            Assert.AreEqual(1, count);
+            Assert.AreEqual(1, typedCount);
         }
 
         [Test]

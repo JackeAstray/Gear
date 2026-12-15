@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using Gear.Base;
 using Cysharp.Threading.Tasks;
 using System;
@@ -488,21 +488,19 @@ namespace Gear.Framework.Runtime.Resources
         /// <returns>资源对象，均失败返回 null</returns>
         public async UniTask<T> LoadWithFallbackAsync<T>(string addrKey, string resourcePath, IProgress<float> progress = null, CancellationToken ct = default) where T : Object
         {
+            if (ct.IsCancellationRequested) return null;
             if (Mode != AddressablesMode.Off)
             {
                 var asset = await LoadAssetAsync<T>(addrKey, progress, ct);
-                if (asset != null) return asset;
+                // LoadAssetAsync 取消时也返回 null，不能继续发起 Resources 加载。
+                if (asset != null || ct.IsCancellationRequested) return asset;
                 Log.Warning("Addressables 加载失败，降级 Resources: {0} -> {1}", addrKey, resourcePath);
             }
             return await ResourcesSystem.GetOrInstance().LoadAsync<T>(resourcePath);
         }
         #endregion
 
-        // 场景加载/卸载 API 已拆分到 AddressableSystem.Scene.cs（partial），
-        // 避免主文件继续膨胀；句柄重载与释放语义见该文件。
-
         // 场景 API 见 AddressableSystem.Scene.cs
-
 
         #region 远程更新
         /// <summary>

@@ -49,8 +49,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 }
             }
 
-            gradient.Rotation = angle;
-
+            if (ShouldWrite) gradient.Rotation = angle;
         }
 
         /// <summary>当前角度（度）。</summary>

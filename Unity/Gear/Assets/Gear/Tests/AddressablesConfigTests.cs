@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using UnityEngine;
 
 namespace Gear.Tests
@@ -54,6 +54,19 @@ namespace Gear.Tests
             Assert.IsTrue(Config.EnableHotUpdate, "开启热更新后 EnableHotUpdate 应为 true");
             Assert.AreEqual(AddressablesMode.Remote, Config.AddressablesMode,
                 "开启热更新必须派生 Remote（唯一启用 Addressables 的形态）");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Cancelled_LoadWithFallback_Skips_Both_Loaders(bool hotUpdate)
+        {
+            Config.EnableHotUpdate = hotUpdate;
+            var system = Gear.Framework.Runtime.Resources.AddressableSystem.Instance;
+            var load = system.LoadWithFallbackAsync<GameConfig>("unused", ConfigResourcePath,
+                ct: new System.Threading.CancellationToken(true));
+
+            Assert.IsTrue(load.GetAwaiter().IsCompleted);
+            Assert.IsNull(load.GetAwaiter().GetResult());
         }
 
         [Test]

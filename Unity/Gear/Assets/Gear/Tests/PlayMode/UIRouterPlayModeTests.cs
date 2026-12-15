@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Cysharp.Threading.Tasks;
@@ -119,6 +119,32 @@ namespace Gear.Tests.PlayMode
             Assert.IsNotNull(second);
             Assert.AreSame(window, second.uiWindow, "重复打开应复用同一实例");
             Assert.IsTrue(ui.IsOpen("RepeatWindow"), "重复打开后应保持可见");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Back_SkipsMissingWindowAndClosesOnlyTopVisibleWindow()
+        {
+            var ui = Modules.Get<UISystem>();
+            Inject(ui, CreateWindow("Bottom"), "Bottom", false);
+            Inject(ui, CreateWindow("Visible"), "Visible", false);
+            UIRouter.Stack.Push("Bottom");
+            UIRouter.Stack.Push("Visible");
+            UIRouter.Stack.Push("Removed");
+
+            Assert.IsTrue(UIRouter.Back());
+            Assert.IsFalse(ui.IsOpen("Visible"));
+            Assert.IsTrue(ui.IsOpen("Bottom"));
+            Assert.AreEqual(1, UIRouter.Depth);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Back_OnlyMissingWindows_ReturnsFalse()
+        {
+            UIRouter.Stack.Push("Removed");
+            Assert.IsFalse(UIRouter.Back());
+            Assert.AreEqual(0, UIRouter.Depth);
             yield return null;
         }
 

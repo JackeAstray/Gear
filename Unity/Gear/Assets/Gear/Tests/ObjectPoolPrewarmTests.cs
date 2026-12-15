@@ -28,6 +28,18 @@ namespace Gear.Tests
             prefab = null;
         }
 
+        [TestCase(-1, 0)]
+        [TestCase(5, 2)]
+        public void GetPool_Bounds_Initial_Prewarm(int requested, int expected)
+        {
+            prefab = new GameObject("GearPoolProbe");
+            var pool = GameObjectPoolRegistry.GetPool(prefab, prewarm: requested, maxSize: 2);
+
+            Assert.AreEqual(expected, pool.CountInactive);
+            Assert.AreEqual(expected, pool.transform.GetChild(0).childCount,
+                "初始化不应创建超出池容量、等待销毁的实例");
+        }
+
         [Test]
         public void GetPool_Uses_Requested_Prewarm_And_MaxSize()
         {

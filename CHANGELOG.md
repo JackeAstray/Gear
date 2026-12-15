@@ -46,6 +46,11 @@
 
 ### Fixed
 
+- **引擎与计时器**：防止并发注册同一模块、退出后异步注册继续写入，以及计时器复用后被旧回调推进或回收。
+- **窗口与导航**：UI Toolkit 关闭前先移除旧实例，UGUI 返回时跳过失效记录。
+- **资源与对象池**：取消加载后跳过 Resources 降级，预热时将实例数量限制在有效容量内。
+- **网络与事件**：丢弃超限数据时同步清除残留半帧，保留旧事件通道完成回调中新建的订阅。
+
 - **ShadertoyFluid 材质**：修正材质误用 URP Lit（默认白色）的问题，改为
   `ReunionMovement/ShadertoyFluid` 并恢复 Base Color / Glow / UV Scale 等默认参数。
 - **SoundSystem 优化**：初始化时优先使用 Inspector 配置的 `startupPools`，只在一项有效配置都没有时创建默认池；

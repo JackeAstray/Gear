@@ -499,7 +499,9 @@ namespace Gear.Framework.Runtime.UIToolkit
         {
             if (!panelInstances.TryGetValue(panelName, out var panel)) return;
 
-            // 用户 OnClose 异常隔离：不应中断 Remove/栈重建/事件派发流程
+            // 先移除旧实例，避免 OnClose 再次关闭自身或误删同名新面板。
+            panelInstances.Remove(panelName);
+            RebuildStackWithout(panel);
             try
             {
                 panel.OnClose();
@@ -508,10 +510,6 @@ namespace Gear.Framework.Runtime.UIToolkit
             {
                 Log.Error("[UIToolkitSystem] 面板 {0} OnClose 异常（已隔离）: {1}", panelName, ex.Message);
             }
-            panelInstances.Remove(panelName);
-
-            // 从栈中移除（先从栈中重建）
-            RebuildStackWithout(panel);
 
             // 订阅者异常隔离：坏订阅者不应中断关闭流程
             try

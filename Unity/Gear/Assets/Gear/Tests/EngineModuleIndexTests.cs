@@ -68,6 +68,75 @@ namespace Gear.Tests
             Assert.IsTrue(result.IsSuccess, "引擎启动失败：" + result.ErrorMessage);
         }
 
+        private sealed class PendingModule : ICustomSystem, ISystemDisposable
+        {
+            public readonly UniTaskCompletionSource Ready = new UniTaskCompletionSource();
+            public int Clears;
+            public double InitProgress => 0;
+            public UniTask Init() => Ready.Task;
+            public void Clear() => Clears++;
+        }
+
+        [Test]
+        public void Dispose_StopsPlayingAndEmptiesView()
+        {
+            Launch(new ModuleA());
+            engine.Dispose();
+            Assert.IsFalse(GameEngine.IsAppPlaying);
+            Assert.IsEmpty(engine.Modules);
+        }
+
+        [Test]
+        public void DisposedEngine_RejectsLaunch()
+        {
+            Launch(new ModuleA());
+            engine.Dispose();
+            var result = engine.LaunchAsync(new StubEntry(), new List<ICustomSystem> { new ModuleA() })
+                .GetAwaiter().GetResult();
+            Assert.IsFalse(result.IsSuccess);
+            Assert.IsNull(GameEngine.Current);
+        }
+
+        [Test]
+        public void AddModule_DisposedDuringInit_CleansUpWithoutRegistering()
+        {
+            Launch(new ModuleA());
+            var module = new PendingModule();
+            var adding = engine.AddModuleAsync(module);
+            engine.Dispose();
+            module.Ready.TrySetResult();
+            Assert.IsFalse(adding.GetAwaiter().GetResult());
+            Assert.AreEqual(1, module.Clears);
+        }
+
+        [Test]
+        public void AddModule_PreviousEngineCannotClearNewRegistration()
+        {
+            Launch(new ModuleA());
+            var module = new PendingModule();
+            var adding = engine.AddModuleAsync(module);
+            engine.Dispose();
+            Launch(new ModuleA());
+            var current = engine.AddModuleAsync(module);
+            module.Ready.TrySetResult();
+            Assert.IsFalse(adding.GetAwaiter().GetResult());
+            Assert.IsTrue(current.GetAwaiter().GetResult());
+            Assert.AreEqual(0, module.Clears);
+        }
+
+        [Test]
+        public void AddModule_ConcurrentRequests_RegisterOnce()
+        {
+            Launch(new ModuleA());
+            var module = new PendingModule();
+            var first = engine.AddModuleAsync(module);
+            var second = engine.AddModuleAsync(module);
+            module.Ready.TrySetResult();
+            Assert.IsTrue(first.GetAwaiter().GetResult());
+            Assert.IsTrue(second.GetAwaiter().GetResult());
+            Assert.AreEqual(2, engine.Modules.Count);
+        }
+
         [Test]
         public void Get_ExactType_ReturnsRegisteredInstance()
         {

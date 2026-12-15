@@ -58,6 +58,111 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void DifferentRenderQueues_StayIndependent()
+        {
+            var a = go1.GetComponent<ImageEx>();
+            var b = go2.GetComponent<ImageEx>();
+            ConfigureSame(a);
+            ConfigureSame(b);
+            var template = NewBaseMaterial();
+            try
+            {
+                template.renderQueue = 3011;
+                var first = a.GetModifiedMaterial(template);
+                template.renderQueue = 3012;
+                var second = b.GetModifiedMaterial(template);
+                Assert.AreEqual(3011, first.renderQueue);
+                Assert.AreEqual(3012, second.renderQueue);
+            }
+            finally { Object.DestroyImmediate(template); }
+        }
+
+        [Test]
+        public void Replica_FirstDefaultPreset_OverridesExistingSettings()
+        {
+            var target = go1.GetComponent<ImageEx>();
+            var preset = ScriptableObject.CreateInstance<ImageExPreset>();
+            try
+            {
+                target.GradientOffset = 0.75f;
+                Assert.AreNotEqual(preset.gradientOffset, target.GradientOffset);
+                var replica = go1.AddComponent<ImageExReplica>();
+                replica.Source = ImageExReplica.SourceType.Preset;
+                replica.SourcePreset = preset;
+                Assert.AreEqual(preset.gradientOffset, target.GradientOffset);
+                preset.gradientOffset = -0.25f;
+                replica.Apply();
+                Assert.AreEqual(-0.25f, target.GradientOffset);
+            }
+            finally { Object.DestroyImmediate(preset); }
+        }
+
+        [Test]
+        public void AlternatingTemplates_ReuseOneProbeAcrossHundredHits()
+        {
+            var image = go1.GetComponent<ImageEx>();
+            ConfigureSame(image);
+            var a = NewBaseMaterial();
+            var b = NewBaseMaterial();
+            try
+            {
+                var pooled = image.GetModifiedMaterial(a);
+                Assert.AreSame(pooled, image.GetModifiedMaterial(b));
+                var field = typeof(ImageEx).Assembly.GetType(typeof(ImageEx).Namespace + ".ImageExMaterialPool")
+                    .GetField("s_spare", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                var probe = (Material)field.GetValue(null);
+                Assert.IsTrue(probe != null);
+                Assert.AreNotSame(pooled, probe);
+                for (int i = 0; i < 100; i++)
+                {
+                    Assert.AreSame(pooled, image.GetModifiedMaterial(i % 2 == 0 ? a : b));
+                    Assert.AreSame(probe, field.GetValue(null));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(a);
+                Object.DestroyImmediate(b);
+            }
+        }
+
+        [Test]
+        public void DifferentTextureTransforms_DoNotShare()
+        {
+            var a = go1.GetComponent<ImageEx>();
+            var b = go2.GetComponent<ImageEx>();
+            ConfigureSame(a);
+            ConfigureSame(b);
+            var template = NewBaseMaterial();
+            try
+            {
+                template.SetTextureOffset("_MainTex", Vector2.zero);
+                var first = a.GetModifiedMaterial(template);
+                template.SetTextureOffset("_MainTex", new Vector2(0.25f, 0.5f));
+                var second = b.GetModifiedMaterial(template);
+                Assert.AreNotSame(first, second);
+                Assert.AreEqual(Vector2.zero, first.GetTextureOffset("_MainTex"));
+                Assert.AreEqual(new Vector2(0.25f, 0.5f), second.GetTextureOffset("_MainTex"));
+            }
+            finally { Object.DestroyImmediate(template); }
+        }
+
+        [TestCase(0.25f)]
+        [TestCase(0.5f)]
+        public void Transition_ReturnHasSameDurationAsRise(float hold)
+        {
+            var motion = go1.AddComponent<ImageExTransitionLooper>();
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var type = typeof(ImageExTransitionLooper);
+            type.GetField("edgeHold", flags).SetValue(motion, hold);
+            var evaluate = type.GetMethod("Evaluate", flags);
+            float At(float phase) => (float)evaluate.Invoke(motion, new object[] { phase });
+            Assert.AreEqual(At(1f), At(3f), 0.0001f);
+            Assert.AreEqual(1f, At(2f));
+            Assert.AreEqual(0f, At(4f - hold));
+        }
+
+        [Test]
         public void SameSettings_ShareMaterial()
         {
             ImageEx a = go1.GetComponent<ImageEx>();

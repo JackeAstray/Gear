@@ -154,10 +154,11 @@ namespace Gear.Framework.Modules.Timer
             float time = IsCountingDown ? Duration - Elapsed : Elapsed;
 
             // 长帧超调时倒计时可能为负：对外钳制到 0，避免 UI 显示 "-0.0s"
+            int lease = Lease;
             OnTick?.Invoke(Mathf.Max(0f, time));
 
-            // OnTick 回调内可能调用 Cancel()：状态已变为 Cancelled 时不得继续触发完成分支
-            if (State != TimerState.Running) return;
+            // 回调可能取消计时器，甚至把同一实例归还后重新租出。
+            if (Lease != lease || State != TimerState.Running) return;
 
             if ((IsCountingDown && time <= 0f) || (!IsCountingDown && Elapsed >= Duration))
             {
@@ -173,13 +174,14 @@ namespace Gear.Framework.Modules.Timer
                     // 保留溢出量避免长帧累积漂移（原实现归零会丢弃 Elapsed-Duration）
                     Elapsed = Duration > 0f ? Mathf.Repeat(Elapsed, Duration) : 0f;
                     OnLoopCompleted?.Invoke(LoopCount);
+                    if (Lease != lease || State != TimerState.Running) return;
 
                     for (int i = 0; i < overflowLoops; i++)
                     {
                         LoopCount++;
                         OnLoopCompleted?.Invoke(LoopCount);
                         // 回调内可能 Cancel/Reset（状态脱离 Running）：中止补发
-                        if (State != TimerState.Running) return;
+                        if (Lease != lease || State != TimerState.Running) return;
                         if (MaxLoop > 0 && LoopCount >= MaxLoop)
                         {
                             State = TimerState.Finished;
@@ -195,6 +197,7 @@ namespace Gear.Framework.Modules.Timer
                     if (IsLoop)
                     {
                         OnLoopCompleted?.Invoke(LoopCount);
+                        if (Lease != lease || State != TimerState.Running) return;
                     }
                     State = TimerState.Finished;
                     OnCompleted?.Invoke();

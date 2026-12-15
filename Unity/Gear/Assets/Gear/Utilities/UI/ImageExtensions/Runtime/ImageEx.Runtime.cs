@@ -368,6 +368,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             // 销毁运行时创建的动态材质，避免长时间运行/切场景时材质泄漏
             ReleaseDynamicMaterial();
             ReleaseAnimatedMaterial();
+            ReleasePooledFallback();
             RemoveSharedMaterialDiagnostics(m_Material);
 
             // 销毁运行时生成的过渡渐变纹理（用户资产不销毁），防止每组件泄漏一张原生纹理

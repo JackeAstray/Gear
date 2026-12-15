@@ -59,21 +59,22 @@ namespace Gear.Framework.Modules.Pool
             }
 
             int capacity = maxSize > 0 ? maxSize : 10000;
+            int initialCount = Mathf.Clamp(prewarmCount, 0, capacity);
             pool = new ObjectPool<GameObject>(
                 CreateInstance,
                 OnTakeFromPool,
                 OnReturnToPool,
                 OnDestroyInstance,
                 collectionCheck,
-                prewarmCount,
+                initialCount,
                 capacity);
 
             // UnityEngine.Pool.ObjectPool 的第 6 个参数只是 Stack 的初始容量（defaultCapacity），
             // 不会真的创建实例。inspector / 注册表里的 prewarmCount 要真正生效必须显式 Get→Release。
             // prefab 为空时跳过，避免 Awake 早于注册表赋值时刷 10 条 "prefab 未赋值" 错误。
-            if (prefab != null && prewarmCount > 0)
+            if (prefab != null && initialCount > 0)
             {
-                Prewarm(prewarmCount);
+                Prewarm(initialCount);
             }
         }
 

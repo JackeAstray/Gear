@@ -225,6 +225,8 @@ namespace Gear.Framework.Runtime
 
             if (!result.IsSuccess)
             {
+                // 主动销毁会同步取消启动。旧任务不能再次清理当前引擎及驱动器。
+                if (engine.DisposeStarted || GameEngine.Current != engine) return result;
                 Log.Error("[Bootstrap] 游戏启动失败: {0}", result.ErrorMessage);
                 // 失败时统一清理：销毁 Driver、Dispose 引擎（含已初始化模块），
                 // 避免 GameEngine.State == Failed 与残留 GameObject

@@ -1,4 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Gear.Common;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -101,9 +101,14 @@ namespace Gear.Framework.Runtime.UIToolkit
             IsOpen = true;
             if (Root != null) Root.style.display = DisplayStyle.Flex;
 
-            // 异步钩子：Forget 的 handler 接收异常并记录，不让它冒泡成 async void 的未处理异常
-            OnOpenAsync(data).Forget(ex =>
-                Log.Error("[UIToolkitPanel] {0}.OnOpen 异常: {1}", GetType().Name, ex));
+            // 钩子可能在返回 UniTask 之前同步抛出异常。
+            try { OnOpenAsync(data).Forget(LogOpenError); }
+            catch (global::System.Exception ex) { LogOpenError(ex); }
+        }
+
+        private void LogOpenError(global::System.Exception ex)
+        {
+            Log.Error("[UIToolkitPanel] {0}.OnOpen 异常: {1}", GetType().Name, ex);
         }
 
         /// <summary>
@@ -119,7 +124,7 @@ namespace Gear.Framework.Runtime.UIToolkit
         public virtual void OnClose()
         {
             IsOpen = false;
-            Root.RemoveFromHierarchy();
+            Root?.RemoveFromHierarchy();
             // 与 OnBind 对称的解绑钩子：释放 OnBind 中建立的订阅，防止泄漏
             OnUnbind();
         }

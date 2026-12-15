@@ -43,7 +43,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 }
             }
 
-            Target.CustomTime = phase;
+            if (ShouldWrite) Target.CustomTime = phase;
         }
 
         /// <summary>供外部（如暂停/恢复）读取当前相位。</summary>

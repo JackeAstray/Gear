@@ -710,6 +710,11 @@ Shader "ReunionMovement/UI/ImageEx"
                     rippleRing = RM_ApplyRippleUV(texcoord);
                 #endif
 
+                // 同一 UV 的原始采样同时供默认颜色、图案、目标过滤与背景透明度使用。
+                float4 sourceSample = tex2D(_MainTex, texcoord) + _TextureSampleAdd;
+                fixed4 baseSample = sourceSample * IN.color;
+                float sourceAlpha = sourceSample.a;
+
                 // 统一采样入口：采样模式（Pixelation/RGB Shift/Edge）优先，其次模糊（Blur），否则直接采样
                 if (_SamplingMode != 0)
                 {
@@ -721,14 +726,8 @@ Shader "ReunionMovement/UI/ImageEx"
                 }
                 else
                 {
-                    color = (tex2D(_MainTex, texcoord) + _TextureSampleAdd) * color;
+                    color = sourceSample * color;
                 }
-
-                // 继续主片元路径：先对主纹理进行可选模糊采样（ApplyBlur），然后按功能模块（渐变、SDF、描边、过渡）依次处理颜色与 alpha
-                // 保留原始的基础采样颜色
-                fixed4 baseSample = (tex2D(_MainTex, texcoord) + _TextureSampleAdd) * IN.color;
-                // 只取贴图/纹理本身的 alpha（不含 Graphic tint），用于背景模糊在贴图洞处保持透明
-                float sourceAlpha = (tex2D(_MainTex, texcoord) + _TextureSampleAdd).a;
 
                 // 计算边缘因子（在渐变之前，基于原始纹理 alpha 做 12 方向邻域检测）
                 float edgeFactor = 0;

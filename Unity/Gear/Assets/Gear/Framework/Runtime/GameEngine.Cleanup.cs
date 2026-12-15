@@ -49,13 +49,19 @@ namespace Gear.Framework.Runtime
             clearSnapshot.Clear();
         }
 
+        private bool disposeStarted;
+        internal bool DisposeStarted => disposeStarted;
+
         /// <summary>销毁引擎，释放所有资源</summary>
         public void Dispose()
         {
-            if (State == EngineState.Disposed) return;
+            if (disposeStarted) return;
+            disposeStarted = true;
+            IsAppPlaying = false;
 
             // 中断在途初始化（LaunchAsync 的 await 恢复后将检测到 State==Disposed 提前退出）
-            launchCts?.Cancel();
+            try { launchCts?.Cancel(); }
+            catch (AggregateException ex) { Log.Error("[GameEngine] 初始化取消回调异常: {0}", ex.Message); }
 
             ClearModuleData();
 
@@ -63,6 +69,8 @@ namespace Gear.Framework.Runtime
             updatableModules.Clear();
             fixedUpdateModules.Clear();
             lateUpdateModules.Clear();
+            moduleIndex = null;
+            moduleIndexCount = -1;
             modules = null;
             modulesView = null;
             GameEntry = null;

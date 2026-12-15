@@ -28,6 +28,18 @@ namespace Gear.Utilities.UI.ImageExtensions
         [SerializeField, Tooltip("启用时把相位归零，避免复用对象时从上一次的位置继续")]
         protected bool restartOnEnable = true;
 
+        [SerializeField, Tooltip("裁剪或禁用时保持相位推进，跳过向 ImageEx 写入动画属性")]
+        private bool skipCulledWrites;
+
+        public bool SkipCulledWrites
+        {
+            get => skipCulledWrites;
+            set => skipCulledWrites = value;
+        }
+
+        protected bool ShouldWrite => !skipCulledWrites ||
+            (Target.isActiveAndEnabled && !Target.canvasRenderer.cull);
+
         /// <summary>当前驱动的 ImageEx（Awake 时解析，缺失时自动补取）。</summary>
         protected ImageEx Target { get; private set; }
 

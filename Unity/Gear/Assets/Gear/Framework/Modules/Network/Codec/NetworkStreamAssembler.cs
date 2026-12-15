@@ -82,6 +82,8 @@ namespace Gear.Framework.Modules
             // 流模式：累积缓冲 → 逐帧提取
             if (chunk.Length > maxBufferSize)
             {
+                // 丢块后字节流已不连续，旧半帧不能再与后续数据拼接。
+                count = 0;
                 Log.Warning("[NetworkStreamAssembler] 单块 {0} 字节超过上限 {1}，丢弃", chunk.Length, maxBufferSize);
                 return;
             }
@@ -121,10 +123,8 @@ namespace Gear.Framework.Modules
 
                 if (!codec.TryGetFrameLength(buffer, offset, count - offset, out int frameLength))
                 {
-                    // 半帧等待。内存 DoS 防护：累积字节已超过上限仍无法提取完整帧，
-                    // 说明帧头声明的长度必然超限（恶意端发伪长度头 + 持续灌小块数据），
-                    // 此时若继续等待 EnsureCapacity 将无限翻倍直至 OOM，必须立即重置。
-                    if (count - offset > maxBufferSize)
+                    // 缓冲已满仍是半帧，继续等待只会让下一块也被丢弃。
+                    if (count - offset >= maxBufferSize)
                     {
                         Log.Warning("[NetworkStreamAssembler] 声明的帧长度超过缓冲上限 {0}（疑似恶意帧头），重置缓冲", maxBufferSize);
                         count = 0;

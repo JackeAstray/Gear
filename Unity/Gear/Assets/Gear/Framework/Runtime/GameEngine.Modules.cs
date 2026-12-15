@@ -23,6 +23,7 @@ namespace Gear.Framework.Runtime
         /// </para>
         /// </summary>
         public IReadOnlyList<ICustomSystem> Modules =>
+            modules == null ? Array.Empty<ICustomSystem>() :
             modulesView ?? (modulesView = new ReadOnlyCollection<ICustomSystem>(modules));
 
         /// <summary>模块列表本体（可写）；<see cref="Modules"/> 的只读视图缓存在下。</summary>
@@ -122,15 +123,16 @@ namespace Gear.Framework.Runtime
 
         /// <summary>启动取消链（外部 ct + 超时 + Dispose 取消），LaunchAsync 执行期间非 null</summary>
         private CancellationTokenSource launchCts;
+        private readonly Dictionary<ICustomSystem, UniTaskCompletionSource<bool>> pendingAdds = new();
 
         /// <summary>
         /// 运行时注册模块（主线程调用）。引擎已运行时先执行 Init 再纳入更新列表；
-        /// 引擎未启动时仅加入列表（LaunchAsync 时统一 Init）。
-        /// 注意：列表即 LaunchAsync 传入的列表，若外部重建列表则注册失效。
+        /// 同一模块的并发请求共享一次初始化。引擎销毁后不再接收注册。
         /// </summary>
-        /// <returns>是否注册成功（模块为 null/已存在/Init 失败返回 false）</returns>
+        /// <returns>注册成功或已经注册返回 true，初始化失败或引擎不可用返回 false。</returns>
         public async UniTask<bool> AddModuleAsync(ICustomSystem module)
         {
+            if (disposeStarted || State == EngineState.Failed) return false;
             if (module == null)
             {
                 Log.Warning("[GameEngine] AddModuleAsync: module 为 null");
@@ -147,7 +149,25 @@ namespace Gear.Framework.Runtime
                 return true;
             }
 
-            // 引擎运行/暂停/启动中：模块需先完成自身初始化再进入更新列表。
+            if (pendingAdds.TryGetValue(module, out var pending)) return await pending.Task;
+            var completion = new UniTaskCompletionSource<bool>();
+            pendingAdds.Add(module, completion);
+            bool registered = false;
+            try
+            {
+                registered = await RegisterModuleAsync(module);
+                return registered;
+            }
+            finally
+            {
+                pendingAdds.Remove(module);
+                completion.TrySetResult(registered);
+            }
+        }
+
+        private async UniTask<bool> RegisterModuleAsync(ICustomSystem module)
+        {
+            var target = modules;
             // Starting 阶段 InitModulesAsync 已结束，若在此阶段注册而不 Init，模块会
             // 以未初始化状态被每帧驱动（可能 NRE 或静默错乱）
             if (State == EngineState.Running || State == EngineState.Paused || State == EngineState.Starting)
@@ -163,6 +183,18 @@ namespace Gear.Framework.Runtime
                 }
             }
 
+            // Init 等待期间可能退出或重新启动，旧请求不能写入新列表。
+            if (disposeStarted || State == EngineState.Failed || !ReferenceEquals(target, modules))
+            {
+                bool adopted = Current?.modules?.Contains(module) == true ||
+                    (Current != this && Current?.pendingAdds.ContainsKey(module) == true);
+                if (!adopted)
+                {
+                    try { (module as ISystemDisposable)?.Clear(); }
+                    catch (Exception ex) { Log.Error("[GameEngine] 未注册模块清理异常: {0}", ex.Message); }
+                }
+                return false;
+            }
             modules.Add(module);
 
             // BeforeInit / Initializing 期间 modules 正是 InitModulesAsync 遍历的列表：

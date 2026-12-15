@@ -38,7 +38,7 @@ namespace Gear.Framework.Modules.Timer
         private readonly List<Timer> timers = new List<Timer>();
         // 复用快照/待移除缓冲：防止 Tick 回调内调用 RemoveTimer/CancelAllTimers
         // 重入修改 timers 导致遍历越界（同时保持零分配）
-        private readonly List<Timer> tickSnapshot = new List<Timer>();
+        private readonly List<(Timer timer, int lease)> tickSnapshot = new List<(Timer, int)>();
         private readonly Stack<Timer> pool = new Stack<Timer>();
 
         /// <summary>
@@ -130,9 +130,10 @@ namespace Gear.Framework.Modules.Timer
         public void RemoveTimer(Timer timer)
         {
             if (timer == null) return;
+            int lease = timer.Lease;
             try { timer.Cancel(); }
             catch (Exception ex) { Log.Error("[TimerMgr] RemoveTimer 取消回调异常（已隔离）: {0}", ex.Message); }
-            if (timers.Remove(timer)) ReturnTimer(timer);
+            if (timer.Lease == lease && timers.Remove(timer)) ReturnTimer(timer);
         }
 
         /// <summary>取消所有计时器（逐 timer 异常隔离：单个 OnCancelled 异常不得中断全局清理与列表清空）</summary>
@@ -174,7 +175,7 @@ namespace Gear.Framework.Modules.Timer
         }
 
         /// <summary>
-        /// 更新所有计时器（倒序遍历，安全移除且零分配）。
+        /// 按创建顺序更新帧开始时已有的计时器。
         /// 同时被 MonoBehaviour Update 和 ICustomSystem.Update 调用。
         ///
         /// 使用快照遍历：回调（OnCompleted/OnTick）内可能调用 RemoveTimer/CancelAllTimers
@@ -182,16 +183,17 @@ namespace Gear.Framework.Modules.Timer
         /// </summary>
         private void TickTimers(float deltaTime)
         {
-            if (timers.Count == 0) return;
+            // 回调里再次 Tick 会覆盖外层快照并重复推进同一帧。
+            if (timers.Count == 0 || tickSnapshot.Count != 0) return;
 
             // 复用快照缓冲（零分配）
-            tickSnapshot.Clear();
-            tickSnapshot.AddRange(timers);
-            toRemove.Clear();
+            foreach (var active in timers)
+                tickSnapshot.Add((active, active.Lease));
 
             for (int i = 0; i < tickSnapshot.Count; i++)
             {
-                var timer = tickSnapshot[i];
+                var (timer, lease) = tickSnapshot[i];
+                if (timer.Lease != lease) continue;
                 try
                 {
                     timer.Update(deltaTime);
@@ -201,29 +203,31 @@ namespace Gear.Framework.Modules.Timer
                     // 回调异常隔离：OnTick/OnCompleted 订阅者抛异常不中断本帧其余计时器，
                     // 且必须保证下方 Finished/Cancelled 标记与移除逻辑执行（否则完成计时器永久残留列表）
                     Log.Warning("TimerMgr: 计时器回调异常（已隔离并取消该计时器）: {0}", ex.Message);
+                    if (timer.Lease != lease) continue;
                     try { timer.Cancel(); }
                     catch (Exception ex2) { Log.Warning("TimerMgr: OnCancelled 回调异常（已隔离）: {0}", ex2.Message); }
                 }
-                if (timer.State == Timer.TimerState.Finished || timer.State == Timer.TimerState.Cancelled)
-                {
-                    // 字典天然去重：快照中同一实例可能因回调重入被多次标记。
-                    // 记下标记时的租约号，回收时用它确认"还是当初那个实例"
-                    if (!toRemove.ContainsKey(timer)) toRemove.Add(timer, timer.Lease);
-                }
+                if (timer.Lease == lease && timer.CanRecycle)
+                    toRemove[timer] = lease;
             }
+            tickSnapshot.Clear();
 
-            // 遍历结束后统一移除（快照外新增的计时器不受影响）
-            if (toRemove.Count > 0)
+            // 单次压缩，避免大量计时器同时结束时反复查找和移动列表元素。
+            if (toRemove.Count == 0) return;
+            int kept = 0;
+            for (int i = 0; i < timers.Count; i++)
             {
-                foreach (var pair in toRemove)
+                var current = timers[i];
+                if (toRemove.TryGetValue(current, out int marked) && current.Lease == marked && current.CanRecycle)
+                    ReturnTimer(current);
+                else
                 {
-                    Timer finished = pair.Key;
-                    // 池化开启时，回调可能已把这个实例重新租出去（租约号变化）：
-                    // 此时它是一条在跑的活计时器，既不能从列表里删，也不能放回池
-                    if (finished.Lease != pair.Value) continue;
-                    if (timers.Remove(finished)) ReturnTimer(finished);
+                    if (kept != i) timers[kept] = current;
+                    kept++;
                 }
             }
+            timers.RemoveRange(kept, timers.Count - kept);
+            toRemove.Clear();
         }
 
     }

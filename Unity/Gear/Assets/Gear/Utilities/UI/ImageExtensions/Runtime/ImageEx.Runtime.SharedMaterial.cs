@@ -172,20 +172,24 @@ namespace Gear.Utilities.UI.ImageExtensions
             m_animatedTemplate = null;
         }
 
-        /// <summary>
-        /// Pooled 材质解析：优先保持已切换的动画私有材质；没有动画时按 uniform 签名复用池材质。
-        /// </summary>
-        /// <summary>
-        /// 为当前设置生成一份样本材质，交给池按 uniform 签名做去重/复用。
-        /// </summary>
+        private Material m_ownedFallback;
+
+        private void ReleasePooledFallback()
+        {
+            if (m_ownedFallback == null) return;
+            if (Application.isPlaying) Destroy(m_ownedFallback);
+            else DestroyImmediate(m_ownedFallback);
+            m_ownedFallback = null;
+        }
+
         private Material AcquirePooledMaterial(Material template)
         {
-            Material probe = new Material(template)
-            {
-                hideFlags = HideFlags.DontSave,
-            };
+            Material probe = ImageExMaterialPool.RentProbe(template);
             WriteMaterialUniforms(probe);
-            return ImageExMaterialPool.Acquire(probe);
+            Material result = ImageExMaterialPool.Acquire(probe, out bool owned);
+            ReleasePooledFallback();
+            if (owned) m_ownedFallback = result;
+            return result;
         }
 
         private Material ResolvePooledMaterial(Material baseMaterial)

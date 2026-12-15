@@ -22,20 +22,49 @@ namespace Gear.Utilities.UI.ImageExtensions
             new Dictionary<(int, ulong), Material>();
 
         private static bool s_warned;
+        // 只保留一个未交给渲染器的样本。取出时先清空槽位，嵌套调用也不会共享写入。
+        private static Material s_spare;
+
+        internal static Material RentProbe(Material template)
+        {
+            var probe = s_spare;
+            s_spare = null;
+            if (probe != null && probe.shader == template.shader)
+            {
+                probe.CopyPropertiesFromMaterial(template);
+                return probe;
+            }
+            if (probe != null) DestroyProbe(probe);
+            return new Material(template) { hideFlags = HideFlags.HideAndDontSave };
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void RegisterReloadCleanup()
+        {
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= ResetStatics;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ResetStatics;
+        }
+#endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            if (s_spare != null) DestroyProbe(s_spare);
+            s_spare = null;
+            foreach (var pooled in s_pool.Values)
+                if (pooled != null) DestroyProbe(pooled);
             s_pool.Clear();
             s_warned = false;
         }
 
         /// <summary>
-        /// 接收一份已经写好 uniform 的“样本材质”：签名相同则复用池里的旧材质并销毁样本，
+        /// 签名命中时复用已有材质并回收样本，
         /// 否则把样本收进池。池满后返回样本本身（退化为独立材质，但不再登记）。
         /// </summary>
-        internal static Material Acquire(Material probe)
+        internal static Material Acquire(Material probe, out bool ownedByCaller)
         {
+            ownedByCaller = true;
             if (probe == null) return null;
 
             Shader shader = probe.shader;
@@ -44,7 +73,9 @@ namespace Gear.Utilities.UI.ImageExtensions
             var key = (shader.GetInstanceID(), ComputeSignature(probe));
             if (s_pool.TryGetValue(key, out Material existing) && existing != null)
             {
-                DestroyProbe(probe);
+                ownedByCaller = false;
+                if (s_spare == null) s_spare = probe;
+                else DestroyProbe(probe);
                 return existing;
             }
 
@@ -59,6 +90,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 return probe;
             }
 
+            ownedByCaller = false;
             probe.name = "ImageEx Pooled";
             s_pool[key] = probe;
             return probe;
@@ -76,6 +108,7 @@ namespace Gear.Utilities.UI.ImageExtensions
         {
             Shader shader = material.shader;
             ulong hash = 14695981039346656037UL;
+            hash = Mix(hash, (uint)material.renderQueue);
 
             int count = shader.GetPropertyCount();
             for (int i = 0; i < count; i++)
@@ -112,6 +145,12 @@ namespace Gear.Utilities.UI.ImageExtensions
                     {
                         Texture texture = material.GetTexture(id);
                         hash = Mix(hash, (ulong)(texture != null ? texture.GetInstanceID() : 0));
+                        Vector2 scale = material.GetTextureScale(id);
+                        Vector2 offset = material.GetTextureOffset(id);
+                        hash = Mix(hash, (uint)BitConverter.SingleToInt32Bits(scale.x));
+                        hash = Mix(hash, (uint)BitConverter.SingleToInt32Bits(scale.y));
+                        hash = Mix(hash, (uint)BitConverter.SingleToInt32Bits(offset.x));
+                        hash = Mix(hash, (uint)BitConverter.SingleToInt32Bits(offset.y));
                         break;
                     }
                 }

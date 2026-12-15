@@ -53,6 +53,7 @@ namespace Gear.Framework.Runtime
         /// <returns>初始化结果</returns>
         public async UniTask<InitResult> LaunchAsync(IGameEntry entry, IList<ICustomSystem> moduleList, CancellationToken ct = default, float timeoutSeconds = 60f)
         {
+            if (disposeStarted) return InitResult.Failure("已销毁的引擎无法重新启动");
             if (entry == null) return InitResult.Failure("GameEntry 不能为 null");
             if (moduleList == null) return InitResult.Failure("模块列表不能为 null");
 
@@ -153,6 +154,7 @@ namespace Gear.Framework.Runtime
 
                 // 完成
                 State = EngineState.Running;
+                if (disposeStarted) return InitResult.Failure("引擎已销毁，初始化中止");
                 IsAppPlaying = true;
 
                 var elapsed = Time.realtimeSinceStartup - t0;
@@ -179,13 +181,9 @@ namespace Gear.Framework.Runtime
             }
             catch (OperationCanceledException)
             {
-                // 取消/超时/Dispose 分支：与普通失败同样清理，但给出区分原因
+                if (disposeStarted) return InitResult.Failure("引擎已销毁，初始化中止");
                 string reason;
-                if (State == EngineState.Disposed)
-                {
-                    reason = "引擎已销毁，初始化中止";
-                }
-                else if (ct.IsCancellationRequested)
+                if (ct.IsCancellationRequested)
                 {
                     reason = "初始化被外部取消";
                 }
@@ -223,11 +221,9 @@ namespace Gear.Framework.Runtime
         /// </summary>
         private InitResult FailInit(string errorMsg, Exception ex)
         {
-            // 引擎已被 Dispose 时不覆盖其状态（否则会抹掉 Disposed 标记）
-            if (State != EngineState.Disposed)
-            {
-                State = EngineState.Failed;
-            }
+            if (disposeStarted) return InitResult.Failure(errorMsg, ex);
+            IsAppPlaying = false;
+            State = EngineState.Failed;
             // 清理已成功初始化的模块（资源/UI/音效等），避免初始化失败后模块资源全部泄漏
             ClearModuleData();
             // 隔离订阅者异常：失败通知的订阅者抛错不应掩盖真实初始化错误

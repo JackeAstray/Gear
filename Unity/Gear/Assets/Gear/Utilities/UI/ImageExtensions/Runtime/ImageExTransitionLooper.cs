@@ -53,27 +53,16 @@ namespace Gear.Utilities.UI.ImageExtensions
                 }
             }
 
-            Target.TransitionRate = pingPong ? Evaluate(phase) : Wrap01(phase);
+            if (ShouldWrite) Target.TransitionRate = Progress;
         }
 
         private float Evaluate(float t)
         {
             float hold = Mathf.Clamp(edgeHold, 0f, 0.5f);
             // 把 [0,4) 映射到带两端停留的三角波
-            // 0..hold 停在 0；hold..2-hold 升到 1；2-hold..2+hold 停在 1；2+hold..4-hold 降回 0；4-hold..4 停在 0
-            if (t < hold) return 0f;
-            if (t < 2f - hold)
-            {
-                float span = Mathf.Max(1e-4f, 2f - 2f * hold);
-                return Mathf.Clamp01((t - hold) / span);
-            }
-            if (t < 2f + hold) return 1f;
-            if (t < 4f - hold)
-            {
-                float span = Mathf.Max(1e-4f, 4f - 2f * hold - (2f + hold));
-                return Mathf.Clamp01(1f - (t - 2f - hold) / span);
-            }
-            return 0f;
+            // 回程围绕峰值镜像，去程与回程的有效跨度均为 2 - 2 * hold。
+            float risingPhase = t <= 2f ? t : 4f - t;
+            return Mathf.Clamp01((risingPhase - hold) / (2f - 2f * hold));
         }
 
         private static float Wrap01(float value)

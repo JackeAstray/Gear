@@ -123,6 +123,34 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void Assembler_OversizedChunk_DropsStalePartialFrame()
+        {
+            var codec = new LengthPrefixedCodec();
+            var assembler = new NetworkStreamAssembler(codec, maxBufferSize: 16);
+            var received = new List<ushort>();
+            void Receive(ushort id, ArraySegment<byte> frame, ArraySegment<byte> payload) => received.Add(id);
+
+            assembler.Feed(new byte[] { 2, 0, 0, 0, 1, 0 }, Receive);
+            Assert.AreEqual(6, assembler.BufferedBytes);
+            assembler.Feed(new byte[17], Receive);
+            Assert.AreEqual(0, assembler.BufferedBytes);
+            assembler.Feed(codec.Encode(7, Bytes("ok")), Receive);
+            CollectionAssert.AreEqual(new ushort[] { 7 }, received);
+        }
+
+        [Test]
+        public void Assembler_IncompleteFrameAtLimit_RecoversOnNextExactSizeFrame()
+        {
+            var codec = new LengthPrefixedCodec();
+            var assembler = new NetworkStreamAssembler(codec, maxBufferSize: 8);
+            var received = new List<ushort>();
+            assembler.Feed(new byte[] { 3, 0, 0, 0, 1, 0, 0, 0 }, (id, frame, payload) => received.Add(id));
+            Assert.AreEqual(0, assembler.BufferedBytes);
+            assembler.Feed(codec.Encode(7, Bytes("ok")), (id, frame, payload) => received.Add(id));
+            CollectionAssert.AreEqual(new ushort[] { 7 }, received);
+        }
+
+        [Test]
         public void Assembler_SplitFrame_AcrossChunks()
         {
             var codec = new LengthPrefixedCodec(includeMessageId: true);

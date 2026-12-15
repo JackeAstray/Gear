@@ -176,7 +176,8 @@ namespace Gear.Utilities.UI.ImageExtensions
 
             // 特效全部走 uniform 运行时分支，已无关键字需要写入；
             // 仅保留 Shared 模式的串扰诊断（同一共享材质被设置不同的多实例使用时告警一次）。
-            DiagnoseSharedMaterialContention(m_Material, ComputeSettingsSignature());
+            if (materialMode == MaterialMode.Shared && m_Material != null)
+                DiagnoseSharedMaterialContention(m_Material, ComputeSettingsSignature());
 
             // 非法 DrawShape（旧版本序列化残留）：不抛异常，避免打断 Canvas 重建；限频告警。
             // shader 侧对非法 _DrawShape 保持 sdfData=0（不渲染形状），与原「不启用形状关键字」语义一致。
@@ -195,29 +196,7 @@ namespace Gear.Utilities.UI.ImageExtensions
                 && !HasTransientEffects
                 && GetComponentInParent<GearSoftMask>(true) == null)
             {
-                if (m_animatedMaterial != null)
-                {
-                    if (ReferenceEquals(m_animatedTemplate, baseMaterial))
-                        return ResolvePooledMaterial(baseMaterial);
-
-                    ReleaseAnimatedMaterial();
-                }
-
-                if (m_dirtyGroups != MaterialDirtyGroup.None && m_dirtyGroups != MaterialDirtyGroup.All)
-                    return AcquireAnimatedMaterial(baseMaterial);
-
-                if (m_dirtyGroups == MaterialDirtyGroup.None
-                    && m_cachedPooledMaterial != null
-                    && ReferenceEquals(m_cachedPooledTemplate, baseMaterial))
-                {
-                    return m_cachedPooledMaterial;
-                }
-
-                Material pooled = AcquirePooledMaterial(baseMaterial);
-                m_cachedPooledMaterial = pooled;
-                m_cachedPooledTemplate = baseMaterial;
-                m_dirtyGroups = MaterialDirtyGroup.None;
-                return pooled;
+                return ResolvePooledMaterial(baseMaterial);
             }
 
             if (m_animatedMaterial != null)

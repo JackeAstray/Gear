@@ -130,7 +130,7 @@ namespace Gear.Framework.Runtime.UI
                 // 模态栈已弹出但关闭失败（UISystem 未初始化）：落到下面的栈逻辑，避免吞掉输入
             }
 
-            if (!stack.TryPop(out string windowId)) return false;
+            if (stack.IsEmpty) return false;
 
             if (!Modules.TryGet(out UISystem ui) || ui == null || !ui.IsInited)
             {
@@ -139,7 +139,12 @@ namespace Gear.Framework.Runtime.UI
                 return false;
             }
 
-            return TryCloseWindow(windowId, "Back");
+            // 直接销毁或关闭的窗口可能已不在 UI 缓存中。一次返回只关闭一个有效窗口。
+            while (stack.TryPop(out string windowId))
+            {
+                if (ui.IsOpen(windowId)) return TryCloseWindow(windowId, "Back");
+            }
+            return false;
         }
 
         /// <summary>关闭一个窗口并记录日志；异常隔离，返回是否成功。</summary>

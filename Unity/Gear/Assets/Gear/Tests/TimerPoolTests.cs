@@ -31,6 +31,61 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void NestedTick_DoesNotAdvanceSurvivorsTwice()
+        {
+            var mgr = TimerMgr.Instance;
+            var first = mgr.CreateTimer(1f);
+            var survivor = mgr.CreateTimer(5f);
+            first.OnCompleted += () => mgr.Tick(1f);
+            first.Start();
+            survivor.Start();
+            mgr.Tick(1f);
+            mgr.Tick(1f);
+            Assert.AreEqual(2f, survivor.Elapsed);
+        }
+
+        [TestCase(1)]
+        [TestCase(5)]
+        public void CancelInFirstLoop_StopsCompletionAndCatchUp(int limit)
+        {
+            var timer = new Timer(1f, isLoop: true, maxLoop: limit);
+            int completions = 0;
+            timer.OnLoopCompleted += _ => timer.Cancel();
+            timer.OnCompleted += () => completions++;
+            timer.Start();
+            timer.Update(3.5f);
+
+            Assert.AreEqual(1, timer.LoopCount);
+            Assert.AreEqual(Timer.TimerState.Cancelled, timer.State);
+            Assert.AreEqual(0, completions);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ReusedDuringTick_WaitsForNextTick(bool replaceSelf)
+        {
+            TimerMgr.ReuseInstances = true;
+            var mgr = TimerMgr.Instance;
+            var source = mgr.CreateTimer(1f);
+            var target = replaceSelf ? source : mgr.CreateTimer(1f);
+            Timer next = null;
+            source.OnTick += _ =>
+            {
+                mgr.RemoveTimer(target);
+                next = mgr.CreateTimer(5f);
+                next.Start();
+            };
+            source.Start();
+            mgr.Tick(1f);
+
+            Assert.AreSame(target, next);
+            Assert.AreEqual(Timer.TimerState.Running, next.State);
+            Assert.AreEqual(0f, next.Elapsed);
+            mgr.Tick(1f);
+            Assert.AreEqual(1f, next.Elapsed);
+        }
+
+        [Test]
         public void RecycledTimer_ReusesInstance_AndClearsHandlers()
         {
             TimerMgr.ReuseInstances = true;

@@ -5,6 +5,8 @@
         "Gear.Base",
         "Gear.Framework.Runtime",
         "Gear.Framework.Modules",
+        "Gear.Utilities",
+        "UnityEngine.UI",
         "UniTask",
         "UnityEngine.TestRunner"
     ],

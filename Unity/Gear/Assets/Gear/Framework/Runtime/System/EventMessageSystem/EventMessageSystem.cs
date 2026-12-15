@@ -216,6 +216,8 @@ namespace Gear.Framework.Runtime.EventMessage
         {
             Log.Debug("EventMessageSystem 清除数据");
 
+            List<Subject<EventData>> previousSubjects;
+            List<object> previousTypedSubjects;
             lock (syncGate)
             {
                 // 释放所有订阅追踪
@@ -245,29 +247,24 @@ namespace Gear.Framework.Runtime.EventMessage
                 }
                 typedTrackers.Clear();
 
-                foreach (var kvp in eventSubjects)
-                {
-                    // OnCompleted 而非 Dispose：通知旧订阅者流结束。
-                    // 已完成 Subject 再 Subscribe 不会抛 ObjectDisposedException（Dispose 会抛）。
-                    kvp.Value?.OnCompleted();
-                }
+                // 完成回调可能重新订阅。先分离所有旧通道，再在锁外通知。
+                previousSubjects = new List<Subject<EventData>>(eventSubjects.Values);
                 eventSubjects.Clear();
-
-                // 释放泛型零装箱 Subjects（泛型无法直接调用 OnCompleted，保持 Dispose；
-                // 通过 AddEventListenerTyped 追踪的订阅已在上方释放）
-                foreach (var obj in typedSubjects.Values)
-                {
-                    if (obj is IDisposable disp) disp.Dispose();
-                }
+                previousTypedSubjects = new List<object>(typedSubjects.Values);
                 typedSubjects.Clear();
                 typedDispatchers.Clear();
 
                 // 清空待投递队列（避免残留闭包引用旧数据）
                 while (pendingEvents.TryDequeue(out _)) { }
                 while (pendingTypedEvents.TryDequeue(out _)) { }
+                IsInited = false;
             }
 
-            IsInited = false;
+            foreach (var subject in previousSubjects) subject.OnCompleted();
+            foreach (var subject in previousTypedSubjects)
+            {
+                if (subject is IDisposable disposable) disposable.Dispose();
+            }
         }
 
         /// <summary>
@@ -431,6 +428,8 @@ namespace Gear.Framework.Runtime.EventMessage
         public void ClearEventTypeListeners(EventMessageType type)
         {
             bool removedAny = false;
+            Subject<EventData> previousSubject;
+            var previousTypedSubjects = new List<IDisposable>();
             lock (syncGate)
             {
                 if (subscriptionTrackers.TryGetValue(type, out var tracker))
@@ -444,11 +443,8 @@ namespace Gear.Framework.Runtime.EventMessage
                     removedAny = true;
                 }
 
-                if (eventSubjects.TryGetValue(type, out var subject))
+                if (eventSubjects.TryGetValue(type, out previousSubject))
                 {
-                    // 与 Clear() 语义一致：OnCompleted 而非 Dispose。
-                    // 外部持有旧 AsObservable 引用再 Subscribe 不会抛 ObjectDisposedException
-                    subject?.OnCompleted();
                     eventSubjects.Remove(type);
                     Log.Debug("清除事件类型 {0} 的所有监听器", type);
                     removedAny = true;
@@ -475,14 +471,16 @@ namespace Gear.Framework.Runtime.EventMessage
 
                     if (typedSubjects.TryGetValue(key, out var subjectObj))
                     {
-                        // 与 Clear() 保持一致：object 无法泛型 OnCompleted，直接 Dispose
-                        if (subjectObj is IDisposable disp) disp.Dispose();
+                        if (subjectObj is IDisposable disp) previousTypedSubjects.Add(disp);
                         typedSubjects.Remove(key);
                     }
                     typedDispatchers.Remove(key);
                     removedAny = true;
                 }
             }
+
+            previousSubject?.OnCompleted();
+            foreach (var subject in previousTypedSubjects) subject.Dispose();
 
             // 仅当全部字典都不存在该类型时才告警（避免误报）
             if (!removedAny)

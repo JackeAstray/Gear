@@ -1,4 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Gear.Framework.Runtime.UIToolkit;
 using System;
@@ -25,6 +25,63 @@ namespace Gear.Tests
                 if (ThrowOnOpen) throw new InvalidOperationException("probe-panel-boom");
                 await UniTask.CompletedTask;
             }
+        }
+
+        private sealed class SyncThrowPanel : UIToolkitPanel
+        {
+            protected override UniTask OnOpenAsync(object data) => throw new InvalidOperationException("sync-open");
+        }
+
+        [Test]
+        public void OnOpen_ThrowBeforeReturningTask_IsIsolated()
+        {
+            var previous = LogAssert.ignoreFailingMessages;
+            try
+            {
+                LogAssert.ignoreFailingMessages = true;
+                Assert.DoesNotThrow(() => new SyncThrowPanel().OnOpen());
+            }
+            finally { LogAssert.ignoreFailingMessages = previous; }
+        }
+
+        private sealed class ClosingPanel : UIToolkitPanel
+        {
+            public int Calls;
+            public Action Closing;
+            public override void OnClose()
+            {
+                if (++Calls == 1) Closing();
+                base.OnClose();
+            }
+        }
+
+        [Test]
+        public void ClosePanel_ReentrantClose_PreservesReplacement()
+        {
+            var system = new UIToolkitSystem();
+            var field = typeof(UIToolkitSystem).GetField("panelInstances",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var panels = (System.Collections.Generic.IDictionary<string, UIToolkitPanel>)field.GetValue(system);
+            var replacement = new ProbePanel();
+            var old = new ClosingPanel();
+            panels.Add("Settings", old);
+            old.Closing = () =>
+            {
+                system.ClosePanel("Settings");
+                panels["Settings"] = replacement;
+            };
+            system.ClosePanel("Settings");
+            Assert.AreEqual(1, old.Calls);
+            Assert.AreSame(replacement, panels["Settings"]);
+        }
+
+        [Test]
+        public void CloseWithoutRoot_IsSafe()
+        {
+            var panel = new ProbePanel();
+            panel.OnOpen();
+            panel.OnClose();
+            Assert.IsFalse(panel.IsOpen);
         }
 
         [Test]

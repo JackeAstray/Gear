@@ -1,11 +1,11 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 using Gear.Common;
 namespace Gear.Utilities.UI.ImageExtensions
 {
     /// <summary>
     /// ImageEx 效果复制器：从源 ImageEx 或预设复制所有效果参数到自身 ImageEx 组件。
-    /// 支持自动同步（每帧）或手动触发。
+    /// 支持定时同步或手动触发。
     /// </summary>
     [AddComponentMenu("UI/Gear/ImageEx Replica")]
     [RequireComponent(typeof(ImageEx))]
@@ -103,27 +103,28 @@ namespace Gear.Utilities.UI.ImageExtensions
             if (m_Target == null) m_Target = GetComponent<ImageEx>();
             if (m_Target == null) return;
 
-            // 复用辅助预设（创建一次，长期使用）
-            if (m_TransferPreset == null) m_TransferPreset = ScriptableObject.CreateInstance<ImageExPreset>();
-            if (m_LastApplied == null) m_LastApplied = ScriptableObject.CreateInstance<ImageExPreset>();
+            // 只有真实应用过的快照才可用于去重，默认预设也需要首次写入。
 
             if (m_SourceType == SourceType.Preset && m_SourcePreset != null)
             {
                 // 预设内容未变化则跳过，避免每帧 SetMaterialDirty 重建 Canvas
-                if (m_SourcePreset.SameAs(m_LastApplied)) return;
+                if (m_LastApplied != null && m_SourcePreset.SameAs(m_LastApplied)) return;
                 m_SourcePreset.ApplyTo(m_Target);
-                m_LastApplied.ReadFrom(m_Target);
             }
             else if (m_SourceType == SourceType.ImageEx && m_SourceImageEx != null)
             {
                 if (m_SourceImageEx == m_Target) return; // 防止自引用
 
                 // 读取源 → 中转预设，与上次应用快照对比，无变化则跳过
+                if (m_TransferPreset == null) m_TransferPreset = ScriptableObject.CreateInstance<ImageExPreset>();
                 m_TransferPreset.ReadFrom(m_SourceImageEx);
-                if (m_TransferPreset.SameAs(m_LastApplied)) return;
+                if (m_LastApplied != null && m_TransferPreset.SameAs(m_LastApplied)) return;
                 m_TransferPreset.ApplyTo(m_Target);
-                m_LastApplied.ReadFrom(m_Target);
             }
+            else return;
+
+            if (m_LastApplied == null) m_LastApplied = ScriptableObject.CreateInstance<ImageExPreset>();
+            m_LastApplied.ReadFrom(m_Target);
         }
     }
 }

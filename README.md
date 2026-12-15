@@ -4,6 +4,7 @@ Unity 游戏框架 —— 纯 C# 生命周期、模块化系统、四传输网�
 
 **Unity**：6000.3.10f1（Unity 6 / URP 17.3）<br>
 **English**：[README.en.md](README.en.md)<br>
+**中文文档**：[按任务查找](Docs/README.md) · [常见问题](Docs/05-常见陷阱.md) · [测试与覆盖率](Docs/guides/测试与覆盖率.md)<br>
 **定位**：重构版 LLAFramework。去掉历史包袱后从零搭建，保留经过验证的能力。
 
 ---
