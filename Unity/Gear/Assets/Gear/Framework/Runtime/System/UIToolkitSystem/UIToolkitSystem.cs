@@ -72,13 +72,14 @@ namespace Gear.Framework.Runtime.UIToolkit
         private readonly List<UIToolkitPanel> rebuildBuffer = new List<UIToolkitPanel>();
 
         /// <summary>在途异步打开信号（SingleFlightLoader 并发去重：同名面板等待同一结果，避免双方各自实例化产生孤儿面板）</summary>
-        private readonly SingleFlightLoader<UIToolkitPanel> panelLoadGate = new SingleFlightLoader<UIToolkitPanel>();
+        private readonly Dictionary<string, PendingPanelLoad> panelLoads = new();
 
         /// <summary>
         /// 面板生命周期代次：Clear() 递增。OpenPanelAsync 在每个 await 之后复查它，
         /// 避免"Clear 已经清空缓存/销毁 UIDocument 之后，旧续体又把资源写回缓存、把面板挂到已销毁的根上"。
         /// </summary>
         private int panelLifecycleGeneration;
+        private bool clearingPanels;
 
         /// <summary>面板 UXML 资源缓存（面板名 → VisualTreeAsset）</summary>
         private readonly Dictionary<string, VisualTreeAsset> panelAssetCache
@@ -155,6 +156,14 @@ namespace Gear.Framework.Runtime.UIToolkit
 
         public void Clear()
         {
+            if (clearingPanels) return;
+            clearingPanels = true;
+            try { ClearCore(); }
+            finally { clearingPanels = false; }
+        }
+
+        private void ClearCore()
+        {
             Log.Debug("[UIToolkitSystem] 清除数据");
             // 使在途 Init 的续体失效
             initGeneration++;
@@ -164,7 +173,10 @@ namespace Gear.Framework.Runtime.UIToolkit
             // 关闭所有面板。快照遍历：OnClose 是用户代码，若面板在 OnClose 中调用 ClosePanel
             // 修改 panelInstances，foreach 会抛 InvalidOperationException。
             // 逐面板隔离：单个面板 OnClose 异常不应中断整轮清理（否则缓存清空与 Subject 释放被跳过）。
-            foreach (var kvp in new List<KeyValuePair<string, UIToolkitPanel>>(panelInstances))
+            var closingPanels = new List<KeyValuePair<string, UIToolkitPanel>>(panelInstances);
+            panelInstances.Clear();
+            panelStack.Clear();
+            foreach (var kvp in closingPanels)
             {
                 try
                 {
@@ -175,11 +187,8 @@ namespace Gear.Framework.Runtime.UIToolkit
                     Log.Error("[UIToolkitSystem] Clear 时面板 {0} OnClose 异常（已隔离）: {1}", kvp.Key, ex.Message);
                 }
             }
-            panelInstances.Clear();
-            panelStack.Clear();
-
             // 完成并清空在途打开信号：等待中的 OpenPanelAsync 恢复后经 RootVisualElement==null 校验返回 null
-            panelLoadGate.CancelAll();
+            CancelAllLoadingPanels();
             // 归还 ResourcesSystem 引用计数：panelAssetCache 与全局样式/设置均以 isCache:true 加载，
             // 仅清字典会泄漏引用（资源驻留内存直到 ResourcesSystem.Clear）
             foreach (var key in panelAssetCache.Keys)
@@ -193,7 +202,7 @@ namespace Gear.Framework.Runtime.UIToolkit
             }
             // 主题样式表同样是 isCache:true 加载的；不归还的话每次 Clear/Init 都会多一份引用。
             // 未通过本系统加载时该 key 未登记，DeleteAssetCache 是安全空操作。
-            Modules.Get<ResourcesSystem>().DeleteAssetCache(GLOBAL_THEME_PATH);
+            if (Modules.TryGet(out ResourcesSystem resources)) resources.DeleteAssetCache(GLOBAL_THEME_PATH);
             // panelSettings 可能为 null/已销毁；DeleteAssetCache 对未登记 key 为安全空操作
             if (panelSettings != null)
             {
@@ -309,186 +318,7 @@ namespace Gear.Framework.Runtime.UIToolkit
         }
         #endregion
 
-        #region 面板操作 —— 同步
 
-        /// <summary>
-        /// 同步打开面板（资源须已预加载或位于 Resources 目录）
-        /// </summary>
-        /// <typeparam name="T">面板类型</typeparam>
-        /// <param name="panelName">面板名称（同时也是 UXML 文件名，不含扩展名）</param>
-        /// <param name="data">传递给面板的数据</param>
-        /// <returns>面板实例，失败返回 null</returns>
-        public T OpenPanel<T>(string panelName, object data = null) where T : UIToolkitPanel, new()
-        {
-            if (RootVisualElement == null)
-            {
-                Log.Error("[UIToolkitSystem] OpenPanel 失败：RootVisualElement 为空");
-                return null;
-            }
-
-            // 已打开则直接返回
-            if (panelInstances.TryGetValue(panelName, out var existing))
-            {
-                existing.OnOpen(data);
-                SafeOpenNotify(existing);
-                return existing as T;
-            }
-
-            // 加载 UXML
-            if (!panelAssetCache.TryGetValue(panelName, out var asset))
-            {
-                asset = Modules.Get<ResourcesSystem>()
-                    .Load<VisualTreeAsset>($"{UXML_PATH_PREFIX}{panelName}", isCache: true);
-                if (asset == null)
-                {
-                    Log.Error("[UIToolkitSystem] 无法加载 UXML: Resources/{0}{1}", UXML_PATH_PREFIX, panelName);
-                    return null;
-                }
-                panelAssetCache[panelName] = asset;
-            }
-
-            // 实例化面板
-            var panel = new T();
-            panel.Initialize(panelName, asset, RootVisualElement, this);
-
-            // 加载面板专属样式
-            LoadPanelStyle(panelName, panel.Root);
-
-            panelInstances[panelName] = panel;
-            panelStack.Push(panel);
-
-            panel.OnOpen(data);
-            SafeOpenNotify(panel);
-
-            Log.Debug("[UIToolkitSystem] 打开面板: {0}", panelName);
-            return panel;
-        }
-
-        /// <summary>
-        /// 同步打开面板（泛型参数自动推断面板名称 = typeof(T).Name）
-        /// </summary>
-        public T OpenPanel<T>(object data = null) where T : UIToolkitPanel, new()
-        {
-            return OpenPanel<T>(typeof(T).Name, data);
-        }
-        #endregion
-
-        #region 面板操作 —— 异步
-
-        /// <summary>
-        /// 异步打开面板（支持异步加载 UXML 资源）
-        /// </summary>
-        /// <typeparam name="T">面板类型</typeparam>
-        /// <param name="panelName">面板名称</param>
-        /// <param name="data">传递给面板的数据</param>
-        /// <returns>面板实例，失败返回 null</returns>
-        public async UniTask<T> OpenPanelAsync<T>(string panelName, object data = null)
-            where T : UIToolkitPanel, new()
-        {
-            if (RootVisualElement == null)
-            {
-                Log.Error("[UIToolkitSystem] OpenPanelAsync 失败：RootVisualElement 为空");
-                return null;
-            }
-
-            // 已打开则直接返回
-            if (panelInstances.TryGetValue(panelName, out var existing))
-            {
-                existing.OnOpen(data);
-                SafeOpenNotify(existing);
-                return existing as T;
-            }
-
-            // 并发去重：同名面板正在加载中时等待同一结果（SingleFlightLoader 统一管理
-            // 单飞/取消/摘除；Clear() 会 CancelAll，等待方拿到 null 走下方 Root 校验返回）
-            int gen = panelLifecycleGeneration;
-            var panel = await panelLoadGate.RunAsync(panelName, async () =>
-            {
-                // 异步加载 UXML（缓存优先）
-                if (!panelAssetCache.TryGetValue(panelName, out var asset))
-                {
-                    asset = await Modules.Get<ResourcesSystem>()
-                        .LoadAsync<VisualTreeAsset>($"{UXML_PATH_PREFIX}{panelName}", isCache: true);
-
-                    // await 期间 Clear() 已经清空缓存并归还过其中的引用：
-                    // 本次新加载的引用不能再写回缓存（否则永远不会被归还），在这里直接归还。
-                    if (gen != panelLifecycleGeneration)
-                    {
-                        if (asset != null)
-                        {
-                            Modules.Get<ResourcesSystem>().DeleteAssetCache(UXML_PATH_PREFIX + panelName);
-                        }
-                        Log.Error("[UIToolkitSystem] OpenPanelAsync 失败：等待资源加载期间系统已清理");
-                        return null;
-                    }
-
-                    if (asset != null)
-                    {
-                        panelAssetCache[panelName] = asset;
-                    }
-                }
-
-                if (asset == null)
-                {
-                    Log.Error("[UIToolkitSystem] 无法加载 UXML: Resources/{0}{1}", UXML_PATH_PREFIX, panelName);
-                    return null;
-                }
-
-                // await 期间系统可能被 Clear() 清理，恢复后需重新校验
-                if (gen != panelLifecycleGeneration || RootVisualElement == null)
-                {
-                    Log.Error("[UIToolkitSystem] OpenPanelAsync 失败：等待资源加载期间系统已清理");
-                    return null;
-                }
-
-                // 双重检查：await 期间另一调用可能已完成创建
-                if (panelInstances.TryGetValue(panelName, out var concurrent))
-                {
-                    concurrent.OnOpen(data);
-                    SafeOpenNotify(concurrent);
-                    return concurrent;
-                }
-
-                // 实例化面板
-                var newPanel = new T();
-                newPanel.Initialize(panelName, asset, RootVisualElement, this);
-
-                // 异步加载面板样式
-                await LoadPanelStyleAsync(panelName, newPanel.Root);
-
-                // 样式加载期间再次校验（Clear 或重复打开）
-                if (gen != panelLifecycleGeneration || RootVisualElement == null || newPanel.Root == null)
-                {
-                    // Initialize() 已经执行过 OnBind：必须走一次 OnClose 解除订阅。
-                    // 原实现直接 return null，面板对象被遗弃在已销毁的 UIDocument 下，
-                    // 绑定的事件/ROS 永远悬空，且外部拿不到实例、无法再关。
-                    try { newPanel.OnClose(); }
-                    catch (Exception ex) { Log.Warning("[UIToolkitSystem] 清理失败面板时 OnClose 异常: {0}", ex.Message); }
-                    Log.Error("[UIToolkitSystem] OpenPanelAsync 失败：样式加载期间系统已清理");
-                    return null;
-                }
-
-                panelInstances[panelName] = newPanel;
-                panelStack.Push(newPanel);
-
-                newPanel.OnOpen(data);
-                SafeOpenNotify(newPanel);
-
-                Log.Debug("[UIToolkitSystem] 打开面板: {0}", panelName);
-                return (UIToolkitPanel)newPanel;
-            });
-
-            return panel as T;
-        }
-
-        /// <summary>
-        /// 异步打开面板（泛型参数自动推断面板名称）
-        /// </summary>
-        public UniTask<T> OpenPanelAsync<T>(object data = null) where T : UIToolkitPanel, new()
-        {
-            return OpenPanelAsync<T>(typeof(T).Name, data);
-        }
-        #endregion
 
         #region 面板操作 —— 关闭
 
@@ -497,6 +327,8 @@ namespace Gear.Framework.Runtime.UIToolkit
         /// </summary>
         public void ClosePanel(string panelName)
         {
+            if (string.IsNullOrWhiteSpace(panelName)) return;
+            CancelLoadingPanel(panelName);
             if (!panelInstances.TryGetValue(panelName, out var panel)) return;
 
             // 先移除旧实例，避免 OnClose 再次关闭自身或误删同名新面板。

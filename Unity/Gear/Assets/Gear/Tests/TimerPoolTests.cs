@@ -31,6 +31,29 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void CancelAllTimers_PreservesTimersCreatedByCancellationCallbacks()
+        {
+            var mgr = TimerMgr.Instance;
+            var original = mgr.CreateTimer(1f);
+            Timer created = null;
+            original.OnCancelled += () =>
+            {
+                created = mgr.CreateTimer(5f);
+                created.Start();
+                mgr.CancelAllTimers();
+            };
+            original.Start();
+
+            mgr.CancelAllTimers();
+
+            Assert.AreEqual(Timer.TimerState.Cancelled, original.State);
+            Assert.IsNotNull(created);
+            Assert.AreEqual(Timer.TimerState.Running, created.State);
+            mgr.Tick(1f);
+            Assert.AreEqual(1f, created.Elapsed);
+        }
+
+        [Test]
         public void NestedTick_DoesNotAdvanceSurvivorsTwice()
         {
             var mgr = TimerMgr.Instance;

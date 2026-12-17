@@ -20,6 +20,8 @@ namespace Gear.Utilities.UI.ImageExtensions
 
         private static readonly Dictionary<(int ShaderId, ulong Signature), Material> s_pool =
             new Dictionary<(int, ulong), Material>();
+        private static readonly Dictionary<Shader, (int Id, ShaderPropertyType Type)[]> s_shaderLayouts =
+            new Dictionary<Shader, (int, ShaderPropertyType)[]>();
 
         private static bool s_warned;
         // 只保留一个未交给渲染器的样本。取出时先清空槽位，嵌套调用也不会共享写入。
@@ -44,7 +46,11 @@ namespace Gear.Utilities.UI.ImageExtensions
         {
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= ResetStatics;
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ResetStatics;
+            UnityEditor.EditorApplication.projectChanged -= ClearShaderLayouts;
+            UnityEditor.EditorApplication.projectChanged += ClearShaderLayouts;
         }
+
+        private static void ClearShaderLayouts() => s_shaderLayouts.Clear();
 #endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -55,6 +61,7 @@ namespace Gear.Utilities.UI.ImageExtensions
             foreach (var pooled in s_pool.Values)
                 if (pooled != null) DestroyProbe(pooled);
             s_pool.Clear();
+            s_shaderLayouts.Clear();
             s_warned = false;
         }
 
@@ -110,11 +117,9 @@ namespace Gear.Utilities.UI.ImageExtensions
             ulong hash = 14695981039346656037UL;
             hash = Mix(hash, (uint)material.renderQueue);
 
-            int count = shader.GetPropertyCount();
-            for (int i = 0; i < count; i++)
+            foreach (var (id, type) in GetShaderLayout(shader))
             {
-                int id = shader.GetPropertyNameId(i);
-                switch (shader.GetPropertyType(i))
+                switch (type)
                 {
                     case ShaderPropertyType.Float:
                     case ShaderPropertyType.Range:
@@ -167,6 +172,18 @@ namespace Gear.Utilities.UI.ImageExtensions
             }
 
             return hash;
+        }
+
+        private static (int Id, ShaderPropertyType Type)[] GetShaderLayout(Shader shader)
+        {
+            if (s_shaderLayouts.TryGetValue(shader, out var layout)) return layout;
+
+            // 属性 ID 和类型只随着色器变化。材质值仍按原顺序逐项读取。
+            layout = new (int, ShaderPropertyType)[shader.GetPropertyCount()];
+            for (int i = 0; i < layout.Length; i++)
+                layout[i] = (shader.GetPropertyNameId(i), shader.GetPropertyType(i));
+            s_shaderLayouts.Add(shader, layout);
+            return layout;
         }
 
         private static ulong Mix(ulong hash, uint value)

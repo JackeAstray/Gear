@@ -30,6 +30,37 @@ namespace Gear.Tests
         }
 
         [Test]
+        [TestCase(NetworkCodecType.LengthPrefixed)]
+        [TestCase(NetworkCodecType.Passthrough)]
+        public void RpcRejectsCodecWithoutMessageIds(NetworkCodecType codec)
+        {
+            var client = new NetworkClient(new NetworkClientConfig
+            {
+                codec = codec,
+                autoReconnect = false,
+            });
+            try
+            {
+                var request = client.RequestAsync(10, Array.Empty<byte>(), TimeSpan.FromSeconds(1));
+                Assert.Throws<InvalidOperationException>(() => request.GetAwaiter().GetResult());
+            }
+            finally
+            {
+                client.Close();
+            }
+        }
+
+        [Test]
+        public void EncryptedHandshakeRejectsCodecWithoutMessageIds()
+        {
+            Assert.Throws<ArgumentException>(() => new NetworkClient(new NetworkClientConfig
+            {
+                codec = NetworkCodecType.LengthPrefixed,
+                enableEncryptedHandshake = true,
+            }));
+        }
+
+        [Test]
         public void ConnectedWithOpenChannel_IsNotLost()
         {
             var channel = new FakeChannel { IsConnect = true };

@@ -76,6 +76,55 @@ namespace Gear.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Client_ThrowingOnErrorSubscriber_DoesNotInterruptConnectionTimeout()
+        {
+            var timedClient = new NetworkClient(new NetworkClientConfig
+            {
+                channelName = "NET_CLIENT_TIMEOUT_TEST",
+                transport = NetworkTransportType.Tcp,
+                host = "127.0.0.1",
+                port = 0,
+                codec = NetworkCodecType.MessageId,
+                autoReconnect = false,
+                connectTimeout = 0.01f,
+            });
+            timedClient.OnError += _ => throw new InvalidOperationException("listener failure");
+            timedClient.Connect();
+
+            Assert.DoesNotThrow(() => timedClient.Tick(1f));
+            Assert.AreEqual(NetworkClient.ClientState.Disconnected, timedClient.State);
+            Assert.IsNull(timedClient.Channel);
+            timedClient.Close();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Server_StopIsSafeWhenDisconnectHandlerReenters()
+        {
+            int disconnected = 0;
+            int stopped = 0;
+            bool reentered = false;
+            server.OnClientDisconnected += _ =>
+            {
+                disconnected++;
+                if (reentered) return;
+                reentered = true;
+                server.Stop();
+            };
+            server.OnStopped += () => stopped++;
+
+            server.Stop();
+
+            Assert.AreEqual(1, disconnected);
+            Assert.AreEqual(1, stopped);
+            Assert.IsFalse(server.Started);
+            Assert.AreEqual(0, server.ClientCount);
+            Assert.IsFalse(server.DisconnectClient(1));
+            Assert.IsNull(server.GetConnectionAddress(1));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Rpc_RoundTrip_OverTcpLoopback()
         {
             server.RegisterRequestHandler(10, (connectionId, payload) =>
@@ -117,6 +166,77 @@ namespace Gear.Tests.PlayMode
 
             Assert.IsTrue(threw, "未注册处理器应抛 NetworkRpcException，而不是空成功/超时");
         }
+
+        [UnityTest]
+        public IEnumerator Rpc_PreCanceledRequest_DoesNotReachServerHandler()
+        {
+            int handlerCalls = 0;
+            server.RegisterRequestHandler(12, (connectionId, payload) =>
+            {
+                handlerCalls++;
+                return Array.Empty<byte>();
+            });
+
+            using (var cancellation = new System.Threading.CancellationTokenSource())
+            {
+                cancellation.Cancel();
+                var task = client.RequestAsync(12, Array.Empty<byte>(), TimeSpan.FromSeconds(3), cancellation.Token);
+                Assert.IsTrue(task.GetAwaiter().IsCompleted);
+                Assert.Throws<OperationCanceledException>(() => task.GetAwaiter().GetResult());
+            }
+
+            // TCP 有序交付：正常请求收到响应后，先前误发的请求必已到达。
+            server.RegisterRequestHandler(13, (connectionId, payload) => new byte[] { 7 });
+            var probe = client.RequestAsync(13, Array.Empty<byte>(), TimeSpan.FromSeconds(3));
+            while (!probe.GetAwaiter().IsCompleted)
+            {
+                server.Tick();
+                client.Tick();
+                yield return null;
+            }
+            CollectionAssert.AreEqual(new byte[] { 7 }, probe.GetAwaiter().GetResult());
+            Assert.AreEqual(0, handlerCalls, "预取消的请求不得发送到服务端");
+        }
+        [UnityTest]
+        public IEnumerator Rpc_NegativeTimeout_IsRejectedBeforeRequestIsSent()
+        {
+            int handlerCalls = 0;
+            server.RegisterRequestHandler(14, (connectionId, payload) =>
+            {
+                handlerCalls++;
+                return Array.Empty<byte>();
+            });
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                client.RequestAsync(14, Array.Empty<byte>(), TimeSpan.FromMilliseconds(-1)).GetAwaiter().GetResult());
+
+            server.RegisterRequestHandler(13, (connectionId, payload) => new byte[] { 7 });
+            var probe = client.RequestAsync(13, Array.Empty<byte>(), TimeSpan.FromSeconds(3));
+            while (!probe.GetAwaiter().IsCompleted)
+            {
+                server.Tick();
+                client.Tick();
+                yield return null;
+            }
+            CollectionAssert.AreEqual(new byte[] { 7 }, probe.GetAwaiter().GetResult());
+            Assert.AreEqual(0, handlerCalls);
+        }
+
+        [UnityTest]
+        public IEnumerator Rpc_ConnectReplacementFailsPendingRequestImmediately()
+        {
+            server.RegisterRequestHandler(15, (connectionId, payload) => Array.Empty<byte>());
+            var pending = client.RequestAsync(15, Array.Empty<byte>(), TimeSpan.FromSeconds(10));
+            Assert.IsFalse(pending.GetAwaiter().IsCompleted);
+
+            client.Connect();
+
+            Assert.IsTrue(pending.GetAwaiter().IsCompleted);
+            Assert.Throws<InvalidOperationException>(() => pending.GetAwaiter().GetResult());
+
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator AutoReconnect_AfterServerRestart_AndRpcWorks()
         {

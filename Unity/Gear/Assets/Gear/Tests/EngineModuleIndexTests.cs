@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Gear.Framework.Runtime;
 using Gear.Base;
 using NUnit.Framework;
+using R3;
+using UnityEngine.TestTools;
 
 namespace Gear.Tests
 {
@@ -77,12 +80,197 @@ namespace Gear.Tests
             public void Clear() => Clears++;
         }
 
+        private sealed class ClearProbe : ICustomSystem, ISystemDisposable
+        {
+            public int ClearCalls;
+            public Action OnClear;
+            public double InitProgress => 100;
+            public UniTask Init() => UniTask.CompletedTask;
+            public void Clear()
+            {
+                ClearCalls++;
+                OnClear?.Invoke();
+            }
+        }
+
+        private sealed class ClearLastProbe : ICustomSystem, ISystemDisposable, ISystemClearLast
+        {
+            private readonly string name;
+            private readonly List<string> order;
+
+            public ClearLastProbe(string name, List<string> order)
+            {
+                this.name = name;
+                this.order = order;
+            }
+
+            public double InitProgress => 100;
+            public UniTask Init() => UniTask.CompletedTask;
+            public void Clear() => order.Add(name);
+        }
+
+        private sealed class CancellableModule : ICustomSystem, ICustomSystemCancellableInit
+        {
+            public readonly UniTaskCompletionSource Ready = new UniTaskCompletionSource();
+            public CancellationToken Token;
+            public double InitProgress => 100;
+            public UniTask Init() => throw new InvalidOperationException("Expected cancellable Init");
+            public UniTask Init(CancellationToken ct)
+            {
+                Token = ct;
+                return Ready.Task;
+            }
+        }
+
+        private sealed class InitProbe : ICustomSystem
+        {
+            public int InitCalls;
+            public double InitProgress => 100;
+            public UniTask Init()
+            {
+                InitCalls++;
+                return UniTask.CompletedTask;
+            }
+        }
+
+        [Test]
+        public void ClearModuleData_IgnoresRecursiveClear()
+        {
+            var first = new ClearProbe();
+            var next = new ClearProbe();
+            Launch(first, next);
+            first.OnClear = () =>
+            {
+                first.OnClear = null;
+                engine.ClearModuleData();
+            };
+
+            Assert.DoesNotThrow(engine.ClearModuleData);
+            Assert.AreEqual(1, first.ClearCalls);
+            Assert.AreEqual(1, next.ClearCalls);
+            engine.Dispose();
+            Assert.IsNull(GameEngine.Current);
+        }
+
+        [Test]
+        public void ClearModuleData_DisposeFromCallback_FinishesCurrentPassOnce()
+        {
+            var first = new ClearProbe();
+            var next = new ClearProbe();
+            Launch(first, next);
+            first.OnClear = engine.Dispose;
+
+            engine.ClearModuleData();
+
+            Assert.AreEqual(1, first.ClearCalls);
+            Assert.AreEqual(1, next.ClearCalls);
+            Assert.IsNull(GameEngine.Current);
+            Assert.IsEmpty(engine.Modules);
+        }
+
+        [Test]
+        public void ClearModuleData_ClearsEveryClearLastModuleAfterConsumers()
+        {
+            var order = new List<string>();
+            var firstProvider = new ClearLastProbe("first provider", order);
+            var consumer = new ClearProbe { OnClear = () => order.Add("consumer") };
+            var secondProvider = new ClearLastProbe("second provider", order);
+            Launch(firstProvider, consumer, secondProvider);
+
+            engine.ClearModuleData();
+
+            CollectionAssert.AreEqual(new[] { "consumer", "first provider", "second provider" }, order);
+        }
+
+        [Test]
+        public void Launch_RetryFromFailedState_ClearsOldModulesAndKeepsRetryCancellation()
+        {
+            engine = GameEngine.Create();
+            var oldModule = new ClearProbe();
+            var newModule = new ClearProbe();
+            var pending = new CancellableModule();
+            using var firstCancellation = new CancellationTokenSource();
+            using var retryCancellation = new CancellationTokenSource();
+            firstCancellation.Cancel();
+            int oldClearsAtRetry = -1;
+            UniTask<InitResult> retry = default;
+            using var subscription = GameEngine.OnStateChangedSubject.Subscribe(state =>
+            {
+                if (state != EngineState.Failed || oldClearsAtRetry >= 0) return;
+                oldClearsAtRetry = oldModule.ClearCalls;
+                retry = engine.LaunchAsync(new StubEntry(),
+                    new List<ICustomSystem> { newModule, pending }, retryCancellation.Token);
+            });
+
+            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("初始化被外部取消"));
+            var first = engine.LaunchAsync(new StubEntry(),
+                new List<ICustomSystem> { oldModule }, firstCancellation.Token);
+            Assert.IsFalse(first.GetAwaiter().GetResult().IsSuccess);
+            Assert.AreEqual(1, oldClearsAtRetry);
+            Assert.AreEqual(0, newModule.ClearCalls);
+            Assert.IsFalse(retry.GetAwaiter().IsCompleted);
+
+            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("初始化被外部取消"));
+            retryCancellation.Cancel();
+            bool completedOnCancellation = retry.GetAwaiter().IsCompleted;
+            pending.Ready.TrySetResult();
+            Assert.IsTrue(completedOnCancellation);
+            Assert.IsFalse(retry.GetAwaiter().GetResult().IsSuccess);
+            Assert.AreEqual(1, newModule.ClearCalls);
+        }
+
+        [Test]
+        public void Launch_ModuleReturningAfterDispose_DoesNotStartNextModule()
+        {
+            engine = GameEngine.Create();
+            var pending = new CancellableModule();
+            var next = new InitProbe();
+            var launch = engine.LaunchAsync(new StubEntry(), new List<ICustomSystem> { pending, next });
+            Assert.IsTrue(pending.Token.CanBeCanceled);
+            Assert.IsFalse(launch.GetAwaiter().IsCompleted);
+
+            engine.Dispose();
+            Assert.IsTrue(pending.Token.IsCancellationRequested);
+            pending.Ready.TrySetResult();
+
+            Assert.IsFalse(launch.GetAwaiter().GetResult().IsSuccess);
+            Assert.AreEqual(0, next.InitCalls);
+            Assert.IsEmpty(engine.InitReport);
+        }
+
         [Test]
         public void Dispose_StopsPlayingAndEmptiesView()
         {
             Launch(new ModuleA());
             engine.Dispose();
             Assert.IsFalse(GameEngine.IsAppPlaying);
+            Assert.IsEmpty(engine.Modules);
+        }
+
+        [Test]
+        public void Launch_PausedRestartRejectsNestedLaunchAndStopsIfClearDisposes()
+        {
+            var previous = new ClearProbe();
+            var nestedModule = new InitProbe();
+            var restartModule = new InitProbe();
+            Launch(previous);
+            engine.SetPaused(true);
+            Assert.IsTrue(engine.IsPaused);
+            UniTask<InitResult> nested = default;
+            previous.OnClear = () =>
+            {
+                nested = engine.LaunchAsync(new StubEntry(), new List<ICustomSystem> { nestedModule });
+                engine.Dispose();
+            };
+
+            var restart = engine.LaunchAsync(new StubEntry(), new List<ICustomSystem> { restartModule });
+
+            Assert.IsFalse(nested.GetAwaiter().GetResult().IsSuccess);
+            Assert.IsFalse(restart.GetAwaiter().GetResult().IsSuccess);
+            Assert.AreEqual(0, nestedModule.InitCalls);
+            Assert.AreEqual(0, restartModule.InitCalls);
+            Assert.AreEqual(EngineState.Disposed, engine.State);
+            Assert.IsNull(GameEngine.Current);
             Assert.IsEmpty(engine.Modules);
         }
 

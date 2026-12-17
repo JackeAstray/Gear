@@ -51,6 +51,12 @@ namespace Gear.Utilities.UI.ImageExtensions
         }
 
         /// <summary>
+        /// 请求 CanvasRenderer 重新绑定材质，保留已经排队的样式更新。
+        /// 仅在 ImageEx 样式和模板材质内容均未变化时使用。模板内容改变后请调用 SetMaterialDirty。
+        /// </summary>
+        public void RefreshRendererMaterial() => base.SetMaterialDirty();
+
+        /// <summary>
         /// 动画热路径走这里：只标记受影响的分组，不触发整份 uniform 重写。
         /// </summary>
         private void MarkMaterialDirty(MaterialDirtyGroup group)

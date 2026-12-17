@@ -12,6 +12,43 @@ namespace Gear.Tests
         public void TearDown() => GearOverlayCoordinator.Reset();
 
         [Test]
+        public void SameOwner_ReopenFromCloseCallback_DoesNotDuplicateEntry()
+        {
+            object owner = new object();
+            bool reopened = false;
+            GearOverlayCoordinator.Open(owner, () =>
+            {
+                if (reopened) return;
+                reopened = true;
+                GearOverlayCoordinator.Open(owner, () => { });
+            });
+
+            GearOverlayCoordinator.Open(owner, () => { });
+
+            Assert.AreEqual(1, GearOverlayCoordinator.Count);
+            Assert.AreSame(owner, GearOverlayCoordinator.TopOwner);
+        }
+
+        [Test]
+        public void CloseAll_ClosesEntriesPresentAtCallAndPreservesReentrantOpen()
+        {
+            object reopened = new object();
+            int closed = 0;
+            GearOverlayCoordinator.Open(new object(), () =>
+            {
+                closed++;
+                GearOverlayCoordinator.Open(reopened, () => closed++);
+            });
+            GearOverlayCoordinator.Open(new object(), () => closed++);
+
+            GearOverlayCoordinator.CloseAll();
+
+            Assert.AreEqual(2, closed);
+            Assert.AreEqual(1, GearOverlayCoordinator.Count);
+            Assert.AreSame(reopened, GearOverlayCoordinator.TopOwner);
+        }
+
+        [Test]
         public void Escape_ClosesOnlyTopOwner()
         {
             object a = new object();

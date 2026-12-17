@@ -275,8 +275,6 @@ namespace Gear.Framework.Modules.Download
         /// <summary>
         /// 下载单个 URI。
         /// </summary>
-        /// <param name="uri"></param>
-        /// <returns></returns>
         public override UniTask<bool> Download(string uri)
         {
             if (!Downloading)
@@ -501,11 +499,6 @@ namespace Gear.Framework.Modules.Download
             }
         }
 
-        /// <summary>
-        /// 异步方式处理单个下载完成，不阻塞等待。
-        /// </summary>
-        /// <param name="idf"></param>
-        /// <returns></returns>
         internal async UniTask DispatchCompletion(IDownloadExecutor idf)
         {
             bool invokeSuccess = false;
@@ -517,18 +510,21 @@ namespace Gear.Framework.Modules.Download
                     return;
                 }
 
-                // 单个 URI 取消路径：Cancel(uri) 已中止在途 UWR 并递减 numFilesRemaining，
-                // 本回调不再重复处理（否则会双递减计数，或对分块下载重新发起下一块）
                 if (idf.IsCanceled) return;
 
                 if (idf.DidError)
                 {
-                    // 记录下载器级失败状态（Download() 据此返回结果，调用方可区分成败）
                     didError = true;
                     numFilesRemaining = Math.Max(0, numFilesRemaining - 1);
                     if (ContinueAfterFailure && pendingOffset < pendingUris.Length)
                     {
                         _ = Dispatch();
+                    }
+                    else if (ContinueAfterFailure && NumThreads == 0)
+                    {
+                        invokeSuccess = true;
+                        endTime = Environment.TickCount;
+                        downloading = false;
                     }
                     else
                     {

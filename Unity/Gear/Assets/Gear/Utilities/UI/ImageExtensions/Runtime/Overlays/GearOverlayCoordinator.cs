@@ -43,6 +43,12 @@ namespace Gear.Utilities.UI.ImageExtensions.Overlays
                 Action oldClose = stack[i].Close;
                 stack.RemoveAt(i);
                 oldClose?.Invoke();
+                // 关闭回调可能同步重新打开同一 owner。若它已建立新条目，外层本次 Open
+                // 应保留该条目，不能在回调返回后再追加第二个同 owner 条目。
+                for (int j = 0; j < stack.Count; j++)
+                {
+                    if (ReferenceEquals(stack[j].Owner, owner)) return;
+                }
             }
 
             stack.Add(new Entry { Owner = owner, Close = close, Id = id });
@@ -87,7 +93,14 @@ namespace Gear.Utilities.UI.ImageExtensions.Overlays
 
         public static void CloseAll()
         {
-            while (stack.Count > 0) CloseTop();
+            if (stack.Count == 0) return;
+            var entries = stack.ToArray();
+            stack.Clear();
+            for (int i = entries.Length - 1; i >= 0; i--)
+            {
+                entries[i].Close?.Invoke();
+                Play(closeClip);
+            }
         }
 
         public static bool IsOpen(object owner)

@@ -1,10 +1,29 @@
 using Cysharp.Threading.Tasks;
+using System;
+using System.Threading;
 using Gear.Common;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Gear.Framework.Runtime.UIToolkit
 {
+    public enum PanelOpenStatus { Unavailable, Opened, Failed, Cancelled, TypeMismatch }
+
+    public readonly struct PanelOpenResult<T> where T : UIToolkitPanel
+    {
+        public PanelOpenStatus Status { get; }
+        public T Panel { get; }
+        public Exception Error { get; }
+        public bool IsSuccess => Status == PanelOpenStatus.Opened;
+
+        internal PanelOpenResult(PanelOpenStatus status, T panel = null, Exception error = null)
+        {
+            Status = status;
+            Panel = panel;
+            Error = error;
+        }
+    }
+
     /// <summary>
     /// UI Toolkit 面板基类 —— 每个基于 UI Toolkit 的界面继承此类。
     /// 类似于 UIController 之于 uGUI，负责管理面板的生命周期和 UI 元素绑定。
@@ -41,6 +60,14 @@ namespace Gear.Framework.Runtime.UIToolkit
 
         /// <summary>是否已打开</summary>
         public bool IsOpen { get; private set; }
+
+        public bool IsOpening => opening != null;
+        private UniTaskCompletionSource<PanelOpenResult<UIToolkitPanel>> opening;
+        private PanelOpenResult<UIToolkitPanel> lastOpenResult;
+        private CancellationTokenSource openCancellation;
+
+        internal UniTask<PanelOpenResult<UIToolkitPanel>> WaitForOpen() =>
+            opening?.Task ?? UniTask.FromResult(lastOpenResult);
 
         #endregion
 
@@ -98,12 +125,43 @@ namespace Gear.Framework.Runtime.UIToolkit
         /// <param name="data">外部传入的数据（可选）</param>
         public virtual void OnOpen(object data = null)
         {
+            if (IsOpening) return;
             IsOpen = true;
             if (Root != null) Root.style.display = DisplayStyle.Flex;
 
-            // 钩子可能在返回 UniTask 之前同步抛出异常。
-            try { OnOpenAsync(data).Forget(LogOpenError); }
-            catch (global::System.Exception ex) { LogOpenError(ex); }
+            opening = new UniTaskCompletionSource<PanelOpenResult<UIToolkitPanel>>();
+            openCancellation = new CancellationTokenSource();
+            RunOpenAsync(data, opening, openCancellation).Forget();
+        }
+
+        private async UniTask RunOpenAsync(object data,
+            UniTaskCompletionSource<PanelOpenResult<UIToolkitPanel>> attempt, CancellationTokenSource cancellation)
+        {
+            var result = new PanelOpenResult<UIToolkitPanel>(PanelOpenStatus.Opened, this);
+            try
+            {
+                await OnOpenAsync(data, cancellation.Token);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                result = new PanelOpenResult<UIToolkitPanel>(PanelOpenStatus.Cancelled);
+            }
+            catch (Exception ex)
+            {
+                if (ReferenceEquals(opening, attempt)) LogOpenError(ex);
+                result = new PanelOpenResult<UIToolkitPanel>(PanelOpenStatus.Failed, this, ex);
+            }
+            finally
+            {
+                if (ReferenceEquals(opening, attempt))
+                {
+                    opening = null;
+                    openCancellation = null;
+                    lastOpenResult = result;
+                    attempt.TrySetResult(result);
+                }
+                cancellation.Dispose();
+            }
         }
 
         private void LogOpenError(global::System.Exception ex)
@@ -118,15 +176,30 @@ namespace Gear.Framework.Runtime.UIToolkit
         /// <param name="data">外部传入的数据（可选）</param>
         protected virtual UniTask OnOpenAsync(object data) => UniTask.CompletedTask;
 
+        /// <summary>关闭时令牌会取消。旧钩子仍可通过默认实现调用。</summary>
+        protected virtual UniTask OnOpenAsync(object data, CancellationToken cancellationToken) => OnOpenAsync(data);
+
         /// <summary>
         /// 关闭面板时调用 —— 从 VisualElement 树中移除根元素
         /// </summary>
         public virtual void OnClose()
         {
             IsOpen = false;
+            var attempt = opening;
+            var cancellation = openCancellation;
+            opening = null;
+            openCancellation = null;
+            var cancelled = new PanelOpenResult<UIToolkitPanel>(PanelOpenStatus.Cancelled);
+            lastOpenResult = cancelled;
             Root?.RemoveFromHierarchy();
             // 与 OnBind 对称的解绑钩子：释放 OnBind 中建立的订阅，防止泄漏
-            OnUnbind();
+            try { OnUnbind(); }
+            finally
+            {
+                try { cancellation?.Cancel(); }
+                catch (AggregateException ex) { Log.Error("[UIToolkitPanel] 关闭回调异常: {0}", ex); }
+                finally { attempt?.TrySetResult(cancelled); }
+            }
         }
 
         #endregion

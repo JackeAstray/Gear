@@ -39,6 +39,8 @@ namespace Gear.Framework.Modules.Timer
         // 复用快照/待移除缓冲：防止 Tick 回调内调用 RemoveTimer/CancelAllTimers
         // 重入修改 timers 导致遍历越界（同时保持零分配）
         private readonly List<(Timer timer, int lease)> tickSnapshot = new List<(Timer, int)>();
+        private readonly List<(Timer timer, int lease)> cancelSnapshot = new List<(Timer, int)>();
+        private bool cancellingAllTimers;
         private readonly Stack<Timer> pool = new Stack<Timer>();
 
         /// <summary>
@@ -136,22 +138,33 @@ namespace Gear.Framework.Modules.Timer
             if (timer.Lease == lease && timers.Remove(timer)) ReturnTimer(timer);
         }
 
-        /// <summary>取消所有计时器（逐 timer 异常隔离：单个 OnCancelled 异常不得中断全局清理与列表清空）</summary>
+        /// <summary>取消调用开始时注册的所有计时器。取消回调中创建的计时器会保留。</summary>
         public void CancelAllTimers()
         {
-            for (int i = timers.Count - 1; i >= 0; i--)
+            if (cancellingAllTimers) return;
+            cancellingAllTimers = true;
+            cancelSnapshot.Clear();
+            foreach (var timer in timers)
+                cancelSnapshot.Add((timer, timer.Lease));
+
+            try
             {
-                // OnCancelled 回调里可能调用 RemoveTimer/再次 CancelAllTimers 重入修改 timers：
-                // 此时 i 可能已越界，直接取 timers[i] 会抛 IndexOutOfRange，中断全局清理。
-                if (i >= timers.Count) continue;
-                var timer = timers[i];
-                try { timer.Cancel(); }
-                catch (Exception ex) { Log.Error("[TimerMgr] CancelAllTimers 取消回调异常（已隔离）: {0}", ex.Message); }
-                // 用 Remove 而不是无条件 ReturnTimer：回调重入时可能已 RemoveTimer 并归还实例，
-                // 再归还一次会让池里出现同一 Timer 的多份引用（下次被同时租给两个调用方）。
-                if (timers.Remove(timer)) ReturnTimer(timer);
+                for (int i = 0; i < cancelSnapshot.Count; i++)
+                {
+                    var (timer, lease) = cancelSnapshot[i];
+                    if (timer.Lease != lease || !timers.Contains(timer)) continue;
+                    try { timer.Cancel(); }
+                    catch (Exception ex) { Log.Error("[TimerMgr] CancelAllTimers 取消回调异常（已隔离）: {0}", ex.Message); }
+
+                    // 回调可能移除并重新租出同一个池化实例，只处理原租约。
+                    if (timer.Lease == lease && timers.Remove(timer)) ReturnTimer(timer);
+                }
             }
-            timers.Clear();
+            finally
+            {
+                cancelSnapshot.Clear();
+                cancellingAllTimers = false;
+            }
         }
 
         /// <summary>暂停所有计时器</summary>

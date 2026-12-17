@@ -58,6 +58,32 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void RendererRefresh_ReusesCachedMaterialAndPreservesPendingStyleChange()
+        {
+            var image = go1.GetComponent<ImageEx>();
+            ConfigureSame(image);
+            var template = NewBaseMaterial();
+            try
+            {
+                var original = image.GetModifiedMaterial(template);
+                image.RefreshRendererMaterial();
+                Assert.AreSame(original, image.GetModifiedMaterial(template));
+
+                image.OutlineWidth = 5f;
+                image.RefreshRendererMaterial();
+                var updated = image.GetModifiedMaterial(template);
+                Assert.AreNotSame(original, updated);
+                Assert.AreEqual(2f, original.GetFloat("_OutlineWidth"));
+                Assert.AreEqual(5f, updated.GetFloat("_OutlineWidth"));
+
+                template.renderQueue = 3012;
+                image.SetMaterialDirty();
+                Assert.AreEqual(3012, image.GetModifiedMaterial(template).renderQueue);
+            }
+            finally { Object.DestroyImmediate(template); }
+        }
+
+        [Test]
         public void DifferentRenderQueues_StayIndependent()
         {
             var a = go1.GetComponent<ImageEx>();

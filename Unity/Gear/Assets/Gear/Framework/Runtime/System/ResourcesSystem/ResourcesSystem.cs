@@ -1,4 +1,4 @@
-﻿using Gear.Common;
+using Gear.Common;
 using Gear.Base;
 using Cysharp.Threading.Tasks;
 using System;
@@ -37,6 +37,7 @@ namespace Gear.Framework.Runtime.Resources
 
         private Dictionary<string, Object> resourceTable = new Dictionary<string, Object>();
         private Dictionary<string, int> resourceRefCount = new Dictionary<string, int>();
+        private int cacheGeneration;
         // 图集缓存，避免每次 GetAtlasSprite 重复 Resources.Load
         private Dictionary<string, SpriteAtlas> atlasCache = new Dictionary<string, SpriteAtlas>();
 
@@ -120,6 +121,7 @@ namespace Gear.Framework.Runtime.Resources
         /// <returns></returns>
         public async UniTask<T> LoadAsync<T>(string assetPath, bool isCache = true, UnityAction<T> callback = null) where T : Object
         {
+            int generation = cacheGeneration;
             if (resourceTable.TryGetValue(assetPath, out var cachedAsset))
             {
                 // 验证缓存资源未被 Unity 销毁（fake null 检查）
@@ -154,6 +156,13 @@ namespace Gear.Framework.Runtime.Resources
             if (assets == null)
             {
                 Log.Error("资源没有找到,路径为:{0}", assetPath);
+                return null;
+            }
+
+            if (isCache && generation != cacheGeneration)
+            {
+                if (!(assets is GameObject || assets is Component))
+                    UnityEngine.Resources.UnloadAsset(assets);
                 return null;
             }
 
@@ -245,6 +254,7 @@ namespace Gear.Framework.Runtime.Resources
         /// </summary>
         public void ClearAssetsCache()
         {
+            cacheGeneration++;
             // 平衡告警：存在未归零引用计数的条目时，UnloadAsset 后持有方会得到 Missing 资源，
             // 输出告警便于定位只 Load 未 Delete 的泄漏调用方
             if (resourceRefCount.Count > 0)

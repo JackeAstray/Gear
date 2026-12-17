@@ -25,7 +25,7 @@ namespace Gear.Framework.Modules
         public int port = 7778;
 
         [Header("协议")]
-        [Tooltip("消息帧格式：MessageId(默认) / LengthPrefixed / LengthPrefixedWithId / Passthrough；RawTcp 建议 LengthPrefixed")]
+        [Tooltip("消息帧格式：LengthPrefixed/Passthrough 仅支持消息 ID 0，不能用于握手、心跳、RPC 或可靠消息。需使用这些功能时选带 ID 的格式；RawTcp 纯数据流可用 LengthPrefixed")]
         public NetworkCodecType codec = NetworkCodecType.MessageId;
 
         [Tooltip("流式组装缓冲上限（字节），防恶意超大帧")]

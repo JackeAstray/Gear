@@ -69,6 +69,8 @@ namespace Gear.Framework.Modules
             this.config = config ?? throw new ArgumentNullException(nameof(config));
             codec = NetworkCodecFactory.Create(config.codec);
             handshakeEnabled = config.enableEncryptedHandshake;
+            if (handshakeEnabled && !NetworkCodecFactory.SupportsMessageIds(config.codec))
+                throw new ArgumentException("加密握手需要支持消息 ID 的编解码器", nameof(config));
             handshakeMasterKey = config.handshakeMasterKey;
             if (handshakeEnabled && (handshakeMasterKey == null || handshakeMasterKey.Length != 32))
             {
@@ -101,8 +103,6 @@ namespace Gear.Framework.Modules
         {
             if (started) return true;
             channel = NetworkChannelFactory.CreateServer(config.transport, config.channelName, config.port);
-            // RawTcp 双套空闲超时统一：通道层 IdleTimeoutSeconds 未单独配置时沿用 config.idleTimeoutSeconds，
-            // 避免"NetworkServer 配了踢人时间但通道层不生效"的静默失效
             if (channel is RawTcpServerChannel raw && raw.IdleTimeoutSeconds <= 0f && config.idleTimeoutSeconds > 0f)
             {
                 raw.IdleTimeoutSeconds = config.idleTimeoutSeconds;
@@ -126,22 +126,23 @@ namespace Gear.Framework.Modules
             return true;
         }
 
-        /// <summary>停止监听并断开全部客户端</summary>
         public void Stop()
         {
             if (!started) return;
+            started = false;
             CloseChannel();
+            var disconnectedIds = new List<int>(connections.Keys);
             foreach (var kv in connections)
             {
                 kv.Value.Dispatcher.ClearHandlers();
-                // 主动 Stop 也要通知业务层清理每连接状态；否则订阅者的 clientIds/玩家对象
-                // 会保留一批永远不会再断开的 id（后续重连复用 id 时状态错乱）。
-                try { OnClientDisconnected?.Invoke(kv.Key); }
-                catch (Exception ex) { Log.Warning("[NetworkServer] OnClientDisconnected 回调异常: {0}", ex.Message); }
             }
             connections.Clear();
             authenticatedConnections.Clear();
-            started = false;
+            for (int i = 0; i < disconnectedIds.Count; i++)
+            {
+                try { OnClientDisconnected?.Invoke(disconnectedIds[i]); }
+                catch (Exception ex) { Log.Warning("[NetworkServer] OnClientDisconnected 回调异常: {0}", ex.Message); }
+            }
             try { OnStopped?.Invoke(); } catch (Exception ex) { Log.Warning("[NetworkServer] OnStopped 回调异常: {0}", ex.Message); }
         }
 
@@ -194,6 +195,7 @@ namespace Gear.Framework.Modules
         /// <summary>发送消息到指定客户端（消息 ID + 负载）</summary>
         public bool Send(int connectionId, ushort messageId, byte[] payload)
         {
+            if (messageId != 0 && !NetworkCodecFactory.SupportsMessageIds(config.codec)) return false;
             if (!IsActive || !connections.TryGetValue(connectionId, out var conn)) return false;
             // 加密握手：未完成握手的连接仅允许系统帧（业务帧该连接尚无法解密，静默丢弃）
             if (handshakeEnabled && !conn.Secured && !NetworkConstants.IsReservedMessageId(messageId))
@@ -224,10 +226,8 @@ namespace Gear.Framework.Modules
         /// <summary>广播消息到全部客户端</summary>
         public void Broadcast(ushort messageId, byte[] payload)
         {
+            if (messageId != 0 && !NetworkCodecFactory.SupportsMessageIds(config.codec)) return;
             if (!IsActive) return;
-            // 必须逐连接用 conn.Codec 编码：原先全连接共用全局 codec，
-            // 加密握手完成后已加密的客户端会收到明文帧（MAC 校验失败被静默丢弃，广播实质失效），
-            // 而未握手的连接反而拿到了业务明文
             foreach (var kv in connections)
             {
                 var conn = kv.Value;
@@ -257,6 +257,7 @@ namespace Gear.Framework.Modules
         /// <summary>广播消息（排除指定客户端）</summary>
         public void BroadcastExcept(int exceptConnectionId, ushort messageId, byte[] payload)
         {
+            if (messageId != 0 && !NetworkCodecFactory.SupportsMessageIds(config.codec)) return;
             if (!IsActive) return;
             // 同 Broadcast：逐连接用 conn.Codec 编码并遵守握手门禁
             foreach (var kv in connections)
@@ -281,16 +282,15 @@ namespace Gear.Framework.Modules
             }
         }
 
-        /// <summary>断开指定客户端</summary>
         public bool DisconnectClient(int connectionId)
         {
-            return channel.Disconnect(connectionId);
+            return channel != null && channel.Disconnect(connectionId);
         }
 
         /// <summary>获取连接地址</summary>
         public string GetConnectionAddress(int connectionId)
         {
-            return channel.GetConnectionAddress(connectionId);
+            return channel != null ? channel.GetConnectionAddress(connectionId) : null;
         }
 
         /// <summary>获取连接元数据（未连接返回 null）</summary>

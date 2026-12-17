@@ -119,6 +119,10 @@ namespace Gear.Framework.Modules
             assembler = new NetworkStreamAssembler(codec, config.maxAssembledFrameSize);
             serializer = JsonNetSerializer.Instance;
             handshakeEnabled = config.enableEncryptedHandshake;
+            if (handshakeEnabled && !NetworkCodecFactory.SupportsMessageIds(config.codec))
+                throw new ArgumentException("加密握手需要支持消息 ID 的编解码器", nameof(config));
+            if (config.enableHeartbeat && !NetworkCodecFactory.SupportsMessageIds(config.codec))
+                throw new ArgumentException("协议心跳需要支持消息 ID 的编解码器", nameof(config));
             handshakeMasterKey = config.handshakeMasterKey;
             if (handshakeEnabled && (handshakeMasterKey == null || handshakeMasterKey.Length != 32))
             {
@@ -148,6 +152,7 @@ namespace Gear.Framework.Modules
             reconnectAttempts = 0;
             reconnectWaiting = false;
             reconnectTimer = 0f;
+            FailAllPendingAndAcks("客户端连接已重置");
             CreateChannel();
         }
 
@@ -248,7 +253,6 @@ namespace Gear.Framework.Modules
         {
             if (closed) return;
 
-            // 1) 重连倒计时
             if (reconnectWaiting)
             {
                 reconnectTimer -= deltaTime;
@@ -262,9 +266,6 @@ namespace Gear.Framework.Modules
                 }
             }
 
-            // 通道被外部关闭（典型场景：同名通道在 NetworkMgr 中被替换）时，
-            // 通道实现通常只清事件、不派发 OnDisconnected。若这里不主动收敛，
-            // 客户端会一直停在 Connected：心跳照发、业务消息全丢、也不会重连。
             if (IsChannelLost(state, channel))
             {
                 Log.Warning("[NetworkClient] 通道已断开（可能被同名通道替换），触发重连流程");
@@ -272,31 +273,25 @@ namespace Gear.Framework.Modules
                 HandleDisconnected();
             }
 
-            // 2) 连接超时
             if (state == ClientState.Connecting && config.connectTimeout > 0f)
             {
                 connectingTimer += deltaTime;
                 if (connectingTimer >= config.connectTimeout)
                 {
                     Log.Warning("[NetworkClient] 连接超时（{0}s）", config.connectTimeout);
-                    OnError?.Invoke($"连接超时（{config.connectTimeout}s）");
+                    ReportError($"连接超时（{config.connectTimeout}s）");
                     CloseChannel();
                     HandleDisconnected(); // 触发自动重连流程
                 }
             }
 
-            // 3) 死链检测 + 心跳发送
             if (state == ClientState.Connected)
             {
-                // 死链检测必须独立于心跳发送开关：原实现把它嵌在
-                // `enableHeartbeat && heartbeatInterval > 0f` 内部，
-                // 导致只配置 heartbeatTimeout（心跳发送关闭）时该检测完全不生效，与文档不符。
-                // lastReceiveTime 在 HandleConnected 中已初始化，不会一连接就误判。
                 if (config.heartbeatTimeout > 0f
                     && Time.realtimeSinceStartup - lastReceiveTime >= config.heartbeatTimeout)
                 {
                     Log.Warning("[NetworkClient] 心跳超时（{0}s 未收到数据），判定死链", config.heartbeatTimeout);
-                    OnError?.Invoke($"心跳超时（{config.heartbeatTimeout}s），判定死链");
+                    ReportError($"心跳超时（{config.heartbeatTimeout}s），判定死链");
                     CloseChannel();
                     HandleDisconnected();
                 }
@@ -311,16 +306,13 @@ namespace Gear.Framework.Modules
                 }
             }
 
-            // 3.5) 加密握手超时：传输层已 Connected，但 ServerHello 迟迟不到时，
-            // 客户端会停在"看起来已连接、所有业务发送却被拒绝"的状态（heartbeatTimeout 默认关闭）。
-            // 超过 handshakeTimeout 主动断开，交给自动重连；服务端侧也有对应的握手超时回收。
             if (state == ClientState.Connected && handshakeEnabled && !sessionEstablished && config.handshakeTimeout > 0f)
             {
                 handshakeTimer += deltaTime;
                 if (handshakeTimer >= config.handshakeTimeout)
                 {
                     Log.Warning("[NetworkClient] 加密握手超时（{0}s 未完成），断开并重连", config.handshakeTimeout);
-                    OnError?.Invoke($"加密握手超时（{config.handshakeTimeout}s）");
+                    ReportError($"加密握手超时（{config.handshakeTimeout}s）");
                     CloseChannel();
                     HandleDisconnected();
                 }
@@ -366,6 +358,8 @@ namespace Gear.Framework.Modules
         /// </summary>
         public SendResult SendDetailed(ushort messageId, byte[] payload)
         {
+            if (messageId != 0 && !NetworkCodecFactory.SupportsMessageIds(config.codec))
+                return SendResult.Rejected;
             if (!IsConnected)
             {
                 Log.Warning("[NetworkClient] 未连接，发送失败");
@@ -389,7 +383,7 @@ namespace Gear.Framework.Modules
             }
             catch (Exception ex)
             {
-                OnError?.Invoke("编码异常: " + ex.Message);
+                ReportError("编码异常: " + ex.Message);
                 return SendResult.Rejected;
             }
             try
@@ -400,7 +394,7 @@ namespace Gear.Framework.Modules
             }
             catch (Exception ex)
             {
-                OnError?.Invoke("发送异常: " + ex.Message);
+                ReportError("发送异常: " + ex.Message);
                 return SendResult.Rejected;
             }
         }
@@ -542,7 +536,7 @@ namespace Gear.Framework.Modules
             }
             catch (Exception ex)
             {
-                OnError?.Invoke($"对象序列化失败（{typeof(T).Name}）: " + ex.Message);
+                ReportError($"对象序列化失败（{typeof(T).Name}）: " + ex.Message);
                 return false;
             }
             return Send(messageId, data);
@@ -618,7 +612,7 @@ namespace Gear.Framework.Modules
         {
             if (closed) return;
             Log.Warning("[NetworkClient] {0}", error);
-            try { OnError?.Invoke(error); } catch (Exception ex) { Log.Warning("[NetworkClient] OnError 回调异常: {0}", ex.Message); }
+            ReportError(error);
         }
 
         void HandleData(byte[] data)
@@ -817,7 +811,7 @@ namespace Gear.Framework.Modules
             if (config.maxReconnectAttempts >= 0 && reconnectAttempts >= config.maxReconnectAttempts)
             {
                 Log.Warning("[NetworkClient] 自动重连次数耗尽（{0} 次），停止重连", reconnectAttempts);
-                OnError?.Invoke($"自动重连次数耗尽（{reconnectAttempts} 次），已停止");
+                ReportError($"自动重连次数耗尽（{reconnectAttempts} 次），已停止");
                 return; // 保持 Disconnected 状态
             }
             reconnectAttempts++;
@@ -901,6 +895,12 @@ namespace Gear.Framework.Modules
             }
         }
         #endregion
+
+        void ReportError(string error)
+        {
+            try { OnError?.Invoke(error); }
+            catch (Exception ex) { Log.Warning("[NetworkClient] OnError 回调异常: {0}", ex.Message); }
+        }
 
         void SetState(ClientState next)
         {

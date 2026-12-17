@@ -12,27 +12,44 @@ namespace Gear.Framework.Runtime
     public sealed partial class GameEngine
     {
         #region 清理
+        private bool clearingModules;
+        private bool disposeAfterClear;
+
         /// <summary>清除所有模块数据（如切换账号/低内存时调用）</summary>
         public void ClearModuleData()
         {
-            if (modules == null) return;
-            // 快照遍历：模块 Clear 期间可能修改列表（如移除自身）
-            clearSnapshot.Clear();
-            clearSnapshot.AddRange(modules);
-            // 显式契约：实现了 ISystemClearLast 的模块（资源提供者）移到末尾最后清理。
-            // 旧实现按 ResourcesSystem 具体类型硬编码，新增同类提供者时必须记得改这里。
-            for (int index = clearSnapshot.Count - 1; index >= 0; index--)
+            if (modules == null || clearingModules) return;
+            clearingModules = true;
+            try
             {
-                if (clearSnapshot[index] is ISystemClearLast)
+                ClearModuleSnapshot();
+            }
+            finally
+            {
+                clearSnapshot.Clear();
+                clearingModules = false;
+                if (disposeAfterClear)
                 {
-                    var clearLast = clearSnapshot[index];
-                    clearSnapshot.RemoveAt(index);
-                    clearSnapshot.Add(clearLast);
-                    break;
+                    disposeAfterClear = false;
+                    DisposeCore(modulesAlreadyCleared: true);
                 }
             }
+        }
+
+        private void ClearModuleSnapshot()
+        {
+            // 快照遍历：模块 Clear 期间可能修改列表（如移除自身）
+            clearSnapshot.AddRange(modules);
+            // 保持组内顺序。资源提供者在所有普通模块归还资源后再清理。
+            ClearModuleGroup(clearLast: false);
+            ClearModuleGroup(clearLast: true);
+        }
+
+        private void ClearModuleGroup(bool clearLast)
+        {
             foreach (var module in clearSnapshot)
             {
+                if ((module is ISystemClearLast) != clearLast) continue;
                 try
                 {
                     // 仅清理实现了 ISystemDisposable 的模块（避免空调用）
@@ -46,7 +63,6 @@ namespace Gear.Framework.Runtime
                     Log.Error("[GameEngine] 模块 Clear 异常（已隔离）: {0}, {1}", module?.GetType().Name ?? "Unknown", ex.Message);
                 }
             }
-            clearSnapshot.Clear();
         }
 
         private bool disposeStarted;
@@ -55,7 +71,18 @@ namespace Gear.Framework.Runtime
         /// <summary>销毁引擎，释放所有资源</summary>
         public void Dispose()
         {
+            DisposeCore(modulesAlreadyCleared: false);
+        }
+
+        private void DisposeCore(bool modulesAlreadyCleared)
+        {
             if (disposeStarted) return;
+            if (clearingModules)
+            {
+                // 等当前快照清理完成，再释放引擎状态。
+                disposeAfterClear = true;
+                return;
+            }
             disposeStarted = true;
             IsAppPlaying = false;
 
@@ -63,7 +90,7 @@ namespace Gear.Framework.Runtime
             try { launchCts?.Cancel(); }
             catch (AggregateException ex) { Log.Error("[GameEngine] 初始化取消回调异常: {0}", ex.Message); }
 
-            ClearModuleData();
+            if (!modulesAlreadyCleared) ClearModuleData();
 
             State = EngineState.Disposed;
             updatableModules.Clear();

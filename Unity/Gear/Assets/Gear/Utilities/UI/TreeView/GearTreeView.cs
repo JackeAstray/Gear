@@ -60,7 +60,23 @@ namespace Gear.Utilities.UI.TreeView
         public GearTreeSelectionMode SelectionMode
         {
             get => selectionMode;
-            set => selectionMode = value;
+            set
+            {
+                if (selectionMode == value) return;
+                selectionMode = value;
+                if (value != GearTreeSelectionMode.Single || selectedNodes.Count <= 1) return;
+
+                GearTreeNode primary = SelectedNode;
+                selectedIds.Clear();
+                selectedNodes.Clear();
+                if (primary != null)
+                {
+                    selectedIds.Add(primary.Id);
+                    selectedNodes.Add(primary);
+                }
+                UpdateSelection();
+                NotifySelection();
+            }
         }
 
         /// <summary>行模板；为 null 时使用内置运行时行（仅作为兜底）。</summary>
@@ -220,7 +236,8 @@ namespace Gear.Utilities.UI.TreeView
             if (node == null) return false;
 
             bool setChanged = false;
-            if (!additive && selectionMode == GearTreeSelectionMode.Single)
+            // 单选约束适用于所有调用者，包括传入 additive 的代码。
+            if (selectionMode == GearTreeSelectionMode.Single)
             {
                 if (selectedIds.Count != 1 || !selectedIds.Contains(id))
                 {
@@ -244,11 +261,13 @@ namespace Gear.Utilities.UI.TreeView
             return true;
         }
 
-        /// <summary>多选模式下切换指定节点。</summary>
+        /// <summary>切换指定节点；单选模式下，选中新节点会替换原选中项。</summary>
         public bool ToggleSelection(string id)
         {
             GearTreeNode node = FindNode(id);
             if (node == null) return false;
+            if (selectionMode == GearTreeSelectionMode.Single && !selectedIds.Contains(id))
+                return Select(id);
 
             if (selectedIds.Remove(id))
             {

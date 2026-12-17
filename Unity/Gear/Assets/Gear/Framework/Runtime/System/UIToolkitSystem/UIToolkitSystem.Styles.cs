@@ -25,18 +25,11 @@ namespace Gear.Framework.Runtime.UIToolkit
         /// <summary>
         /// 异步加载面板专属 USS 样式表（可选，不存在时不报错）
         /// </summary>
-        private async UniTask LoadPanelStyleAsync(string panelName, VisualElement root)
+        private async UniTask<StyleSheet> LoadPanelStyleAsync(string panelName)
         {
-            // 异步加载，不缓存到 ResourcesSystem（避免缺失时打 Error）。
-            // 直接 await ResourceRequest（ToUniTask），避免 WaitUntil 每帧轮询开销
             var request = UnityEngine.Resources.LoadAsync<StyleSheet>($"{USS_PATH_PREFIX}{panelName}");
             await request.ToUniTask();
-            var style = request.asset as StyleSheet;
-            if (style != null)
-            {
-                root.styleSheets.Add(style);
-                panelStyleCache[panelName] = style;
-            }
+            return request.asset as StyleSheet;
         }
         #endregion
     }

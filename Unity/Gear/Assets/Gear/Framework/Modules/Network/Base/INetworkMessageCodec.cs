@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using Gear.Common;
 using Gear.Utilities;
@@ -53,6 +53,11 @@ namespace Gear.Framework.Modules
     /// <summary>编解码器工厂</summary>
     public static class NetworkCodecFactory
     {
+        public static bool SupportsMessageIds(NetworkCodecType type)
+        {
+            return type != NetworkCodecType.LengthPrefixed && type != NetworkCodecType.Passthrough;
+        }
+
         public static INetworkMessageCodec Create(NetworkCodecType type)
         {
             switch (type)

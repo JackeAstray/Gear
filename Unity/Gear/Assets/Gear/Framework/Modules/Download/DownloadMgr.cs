@@ -27,6 +27,7 @@ namespace Gear.Framework.Modules.Download
         private readonly Dictionary<string, Texture2D> imageCache = new Dictionary<string, Texture2D>();
         private readonly LinkedList<string> imageCacheOrder = new LinkedList<string>(); // LRU 访问顺序
         private readonly object imageCacheLock = new object();
+        private int imageCacheGeneration;
 
         /// <summary>平台自适应图片缓存上限（WebGL 内存最受限，移动端次之，PC 最宽裕）</summary>
         private static int MaxImageCacheSize
@@ -77,6 +78,7 @@ namespace Gear.Framework.Modules.Download
         {
             lock (imageCacheLock)
             {
+                imageCacheGeneration++;
                 foreach (var tex in imageCache.Values)
                 {
                     if (tex != null)
@@ -128,8 +130,10 @@ namespace Gear.Framework.Modules.Download
         {
             // 1. 内存查找（命中时提升 LRU 顺序）—— 加锁防止竞态条件
             Texture2D cachedTexture = null;
+            int generation;
             lock (imageCacheLock)
             {
+                generation = imageCacheGeneration;
                 if (imageCache.TryGetValue(url, out cachedTexture) && cachedTexture != null)
                 {
                     TouchCacheEntry(url);
@@ -164,13 +168,29 @@ namespace Gear.Framework.Modules.Download
                     {
                         // 竞态：下载期间另一请求已缓存同 URL，丢弃本响应纹理并复用缓存
                         Texture2D cachedHit = null;
+                        bool stale;
                         lock (imageCacheLock)
                         {
-                            if (imageCache.TryGetValue(url, out Texture2D oldTex) && oldTex != null)
+                            stale = generation != imageCacheGeneration;
+                            if (stale)
+                            {
+                                UnityEngine.Object.Destroy(response.Texture);
+                            }
+                            else if (imageCache.TryGetValue(url, out Texture2D oldTex) && oldTex != null)
                             {
                                 UnityEngine.Object.Destroy(response.Texture);
                                 cachedHit = oldTex;
                             }
+                            else
+                            {
+                                AddToImageCache(url, response.Texture);
+                                SaveToLocal(response.Texture, localPath);
+                            }
+                        }
+                        if (stale)
+                        {
+                            onComplete?.Invoke(null);
+                            return;
                         }
                         // 锁外触发用户回调，避免锁内执行用户代码（防死锁/重入）
                         if (cachedHit != null)
@@ -178,10 +198,6 @@ namespace Gear.Framework.Modules.Download
                             onComplete?.Invoke(cachedHit);
                             return;
                         }
-                        AddToImageCache(url, response.Texture);
-
-                        // 保存到本地（确保目录存在于SaveToLocal中）
-                        SaveToLocal(response.Texture, localPath);
                         onComplete?.Invoke(response.Texture);
                     }
                     else

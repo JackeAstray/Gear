@@ -15,6 +15,13 @@ namespace Gear.Framework.Modules
         /// </summary>
         public UniTask<byte[]> RequestAsync(ushort messageId, byte[] payload, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
+            if (cancellationToken.IsCancellationRequested)
+                return UniTask.FromCanceled<byte[]>(cancellationToken);
+            if (timeout < TimeSpan.Zero)
+                return UniTask.FromException<byte[]>(new ArgumentOutOfRangeException(nameof(timeout), "timeout must be non-negative"));
+            if (!NetworkCodecFactory.SupportsMessageIds(config.codec))
+                return UniTask.FromException<byte[]>(new InvalidOperationException("RPC 需要支持消息 ID 的编解码器"));
+
             if (state != ClientState.Connected || channel == null || !channel.IsConnect)
             {
                 return UniTask.FromException<byte[]>(new InvalidOperationException("未连接，无法发起请求"));
@@ -49,6 +56,9 @@ namespace Gear.Framework.Modules
         /// <summary>强类型请求/响应（类型需先注册消息 ID）</summary>
         public async UniTask<TResponse> RequestAsync<TRequest, TResponse>(TRequest request, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (timeout < TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(nameof(timeout), "timeout must be non-negative");
             if (!typedProtocol.TryGetId(typeof(TRequest), out var messageId))
             {
                 throw new InvalidOperationException($"类型 {typeof(TRequest).Name} 未注册消息 ID（先调用 RegisterObjectMessage）");

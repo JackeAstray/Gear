@@ -54,6 +54,7 @@ namespace Gear.Framework.Runtime
         public async UniTask<InitResult> LaunchAsync(IGameEntry entry, IList<ICustomSystem> moduleList, CancellationToken ct = default, float timeoutSeconds = 60f)
         {
             if (disposeStarted) return InitResult.Failure("已销毁的引擎无法重新启动");
+            if (clearingModules) return InitResult.Failure("引擎正在清理模块，请在清理完成后启动");
             if (entry == null) return InitResult.Failure("GameEntry 不能为 null");
             if (moduleList == null) return InitResult.Failure("模块列表不能为 null");
 
@@ -74,6 +75,7 @@ namespace Gear.Framework.Runtime
                 // 先按正常关闭路径清理模块，再走下面的完整初始化。
                 Log.Warning("[GameEngine] 引擎处于暂停状态，重新启动前先清理模块数据");
                 ClearModuleData();
+                if (disposeStarted) return InitResult.Failure("引擎已销毁，初始化中止");
             }
 
             GameEntry = entry;
@@ -127,7 +129,9 @@ namespace Gear.Framework.Runtime
             var timeoutDelayCts = new CancellationTokenSource();
             PlatformTimeout.CancelAfterAsync(timeoutCts, timeoutDelayCts.Token,
                 TimeSpan.FromSeconds(Mathf.Max(1f, timeoutSeconds))).Forget();
-            launchCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+            var currentLaunchCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+            launchCts = currentLaunchCts;
+            var launchToken = currentLaunchCts.Token;
 
             try
             {
@@ -136,20 +140,26 @@ namespace Gear.Framework.Runtime
                 // 阶段 1：初始化前
                 State = EngineState.BeforeInit;
                 Log.Debug("[GameEngine] → BeforeInit");
-                await entry.OnBeforeInitAsync().AttachExternalCancellation(launchCts.Token);
+                launchToken.ThrowIfCancellationRequested();
+                await entry.OnBeforeInitAsync().AttachExternalCancellation(launchToken);
+                launchToken.ThrowIfCancellationRequested();
                 // await 恢复后复查：初始化期间引擎可能已被 Dispose，继续执行会把已销毁引擎"复活"成 Running
                 if (State == EngineState.Disposed) return InitResult.Failure("引擎已销毁，初始化中止");
 
                 // 阶段 2：初始化模块
                 State = EngineState.Initializing;
                 Log.Debug("[GameEngine] → Initializing modules");
-                await InitModulesAsync(modules, launchCts.Token);
+                launchToken.ThrowIfCancellationRequested();
+                await InitModulesAsync(modules, launchToken);
+                launchToken.ThrowIfCancellationRequested();
                 if (State == EngineState.Disposed) return InitResult.Failure("引擎已销毁，初始化中止");
 
                 // 阶段 3：启动游戏
                 State = EngineState.Starting;
                 Log.Debug("[GameEngine] → Starting game");
-                await entry.OnGameStartAsync().AttachExternalCancellation(launchCts.Token);
+                launchToken.ThrowIfCancellationRequested();
+                await entry.OnGameStartAsync().AttachExternalCancellation(launchToken);
+                launchToken.ThrowIfCancellationRequested();
                 if (State == EngineState.Disposed) return InitResult.Failure("引擎已销毁，初始化中止");
 
                 // 完成
@@ -207,8 +217,11 @@ namespace Gear.Framework.Runtime
             finally
             {
                 // 释放取消链（无论成功失败）；Dispose 中引用的 launchCts 已失效置 null
-                launchCts?.Dispose();
-                launchCts = null;
+                // FailInit 广播失败事件时，订阅者可能同步启动下一次 LaunchAsync。
+                // 旧尝试只能释放自己的取消源，不能清空或释放新尝试的字段。
+                if (ReferenceEquals(launchCts, currentLaunchCts))
+                    launchCts = null;
+                currentLaunchCts.Dispose();
                 // 先停掉待触发的超时任务，再释放 CTS（否则它会在超时到点后去 Cancel 已释放的对象）
                 timeoutDelayCts.Cancel();
                 timeoutDelayCts.Dispose();
@@ -223,13 +236,15 @@ namespace Gear.Framework.Runtime
         {
             if (disposeStarted) return InitResult.Failure(errorMsg, ex);
             IsAppPlaying = false;
-            State = EngineState.Failed;
             // 清理已成功初始化的模块（资源/UI/音效等），避免初始化失败后模块资源全部泄漏
+            // 在 Failed 可观察并允许重试之前完成旧模块清理，避免清理到重入的新启动。
             ClearModuleData();
+            if (disposeStarted) return InitResult.Failure(errorMsg, ex);
+            State = EngineState.Failed;
             // 隔离订阅者异常：失败通知的订阅者抛错不应掩盖真实初始化错误
             try
             {
-                OnInitFailedSubject?.OnNext(errorMsg);
+                if (!disposeStarted) OnInitFailedSubject?.OnNext(errorMsg);
             }
             catch (Exception ex2)
             {
@@ -245,6 +260,7 @@ namespace Gear.Framework.Runtime
         {
             for (int i = 0; i < moduleList.Count; i++)
             {
+                ct.ThrowIfCancellationRequested();
                 var module = moduleList[i];
                 if (module == null) continue;
 
@@ -256,12 +272,15 @@ namespace Gear.Framework.Runtime
                 // 而不是只停止等待、把异步续体留在后台继续写状态。
                 if (module is ICustomSystemCancellableInit cancellable)
                 {
-                    await cancellable.Init(ct);
+                    // 即使模块错误地忽略令牌，引擎也要按总超时结束本次等待。
+                    // 模块仍应响应 ct 并避免取消后继续写入共享状态。
+                    await cancellable.Init(ct).AttachExternalCancellation(ct);
                 }
                 else
                 {
                     await module.Init().AttachExternalCancellation(ct);
                 }
+                ct.ThrowIfCancellationRequested();
                 var endTime = Time.realtimeSinceStartup;
 
                 // 预过滤：记录需要 Update 的模块（ISystemUpdatable 取代 IRequiresUpdate）

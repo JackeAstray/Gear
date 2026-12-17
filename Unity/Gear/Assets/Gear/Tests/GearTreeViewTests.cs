@@ -152,6 +152,45 @@ namespace Gear.Tests
         }
 
         [Test]
+        public void SelectionMode_MultipleToSingle_PreservesPrimaryAndNotifies()
+        {
+            var a = new GearTreeNode("a", "A");
+            var b = new GearTreeNode("b", "B");
+            int changes = 0;
+            tree.SelectionChangedAll += _ => changes++;
+            tree.SelectionMode = GearTreeSelectionMode.Multiple;
+            tree.SetRoots(new[] { a, b });
+            tree.Select("a");
+            tree.Select("b", false, true);
+
+            tree.SelectionMode = GearTreeSelectionMode.Single;
+
+            Assert.AreSame(b, tree.SelectedNode);
+            Assert.AreEqual(1, tree.SelectedNodes.Count);
+            CollectionAssert.AreEquivalent(new[] { "b" }, tree.SelectedIds);
+            Assert.IsFalse(tree.IsSelected("a"));
+            Assert.IsTrue(tree.IsSelected("b"));
+            Assert.AreEqual(3, changes);
+        }
+
+        [Test]
+        public void SingleSelection_AdditiveAndToggleCannotSelectMultipleNodes()
+        {
+            tree.SetRoots(new[] { new GearTreeNode("a", "A"), new GearTreeNode("b", "B") });
+            tree.Select("a");
+            tree.Select("b", additive: true);
+            CollectionAssert.AreEquivalent(new[] { "b" }, tree.SelectedIds);
+
+            tree.ToggleSelection("a");
+            Assert.AreEqual("a", tree.SelectedId);
+            CollectionAssert.AreEquivalent(new[] { "a" }, tree.SelectedIds);
+
+            tree.ToggleSelection("a");
+            Assert.IsNull(tree.SelectedNode);
+            Assert.IsEmpty(tree.SelectedIds);
+        }
+
+        [Test]
         public void Filter_ShowsMatchesAndAncestors()
         {
             var rootNode = new GearTreeNode("root", "Root");

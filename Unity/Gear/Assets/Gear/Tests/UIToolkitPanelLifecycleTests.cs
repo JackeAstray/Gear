@@ -2,6 +2,9 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Gear.Framework.Runtime.UIToolkit;
 using System;
+using System.Text.RegularExpressions;
+using System.Threading;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace Gear.Tests
@@ -32,16 +35,56 @@ namespace Gear.Tests
             protected override UniTask OnOpenAsync(object data) => throw new InvalidOperationException("sync-open");
         }
 
+        private sealed class PendingOpenPanel : UIToolkitPanel
+        {
+            public readonly UniTaskCompletionSource Gate = new UniTaskCompletionSource();
+            public int Calls;
+            public CancellationToken Token;
+            protected override UniTask OnOpenAsync(object data, CancellationToken cancellationToken)
+            {
+                Calls++;
+                Token = cancellationToken;
+                return Gate.Task;
+            }
+        }
+
+        [Test]
+        public void OpenHook_ConcurrentCallsShareResult_AndCloseCancelsWaiters()
+        {
+            var panel = new PendingOpenPanel();
+            panel.OnOpen();
+            var first = panel.WaitForOpen();
+            panel.OnOpen();
+            var second = panel.WaitForOpen();
+            Assert.IsTrue(panel.IsOpening);
+            Assert.AreEqual(1, panel.Calls);
+            panel.OnClose();
+            Assert.IsTrue(panel.Token.IsCancellationRequested);
+            Assert.AreEqual(PanelOpenStatus.Cancelled, first.GetAwaiter().GetResult().Status);
+            Assert.AreEqual(PanelOpenStatus.Cancelled, second.GetAwaiter().GetResult().Status);
+            panel.Gate.TrySetResult();
+            Assert.IsFalse(panel.IsOpen);
+            Assert.AreEqual(PanelOpenStatus.Cancelled, panel.WaitForOpen().GetAwaiter().GetResult().Status);
+        }
+
+        [Test]
+        public void OpenHook_WaitsForCompletion()
+        {
+            var panel = new PendingOpenPanel();
+            panel.OnOpen();
+            var result = panel.WaitForOpen();
+            Assert.IsFalse(result.GetAwaiter().IsCompleted);
+            panel.Gate.TrySetResult();
+            Assert.AreSame(panel, result.GetAwaiter().GetResult().Panel);
+            Assert.IsFalse(panel.IsOpening);
+        }
+
         [Test]
         public void OnOpen_ThrowBeforeReturningTask_IsIsolated()
         {
-            var previous = LogAssert.ignoreFailingMessages;
-            try
-            {
-                LogAssert.ignoreFailingMessages = true;
-                Assert.DoesNotThrow(() => new SyncThrowPanel().OnOpen());
-            }
-            finally { LogAssert.ignoreFailingMessages = previous; }
+            LogAssert.Expect(LogType.Error,
+                new Regex(@"\[UIToolkitPanel\] SyncThrowPanel\.OnOpen 异常: System\.InvalidOperationException: sync-open"));
+            Assert.DoesNotThrow(() => new SyncThrowPanel().OnOpen());
         }
 
         private sealed class ClosingPanel : UIToolkitPanel
@@ -111,18 +154,13 @@ namespace Gear.Tests
         {
             var panel = new ProbePanel { ThrowOnOpen = true };
 
-            // 基类用 Forget(handler) 接住异常；测试环境里错误日志会让用例失败，先忽略
-            var previous = LogAssert.ignoreFailingMessages;
-            LogAssert.ignoreFailingMessages = true;
-            try
-            {
-                Assert.DoesNotThrow(() => panel.OnOpen(null),
-                    "OnOpenAsync 的异常不得抛给打开流程的调用方");
-            }
-            finally
-            {
-                LogAssert.ignoreFailingMessages = previous;
-            }
+            LogAssert.Expect(LogType.Error,
+                new Regex(@"\[UIToolkitPanel\] ProbePanel\.OnOpen 异常: System\.InvalidOperationException: probe-panel-boom"));
+            Assert.DoesNotThrow(() => panel.OnOpen(null),
+                "OnOpenAsync 的异常不得抛给打开流程的调用方");
+            var result = panel.WaitForOpen().GetAwaiter().GetResult();
+            Assert.AreEqual(PanelOpenStatus.Failed, result.Status);
+            Assert.IsInstanceOf<InvalidOperationException>(result.Error);
 
             Assert.AreEqual(1, panel.OpenCount);
             Assert.IsTrue(panel.IsOpen, "异常不应回滚已置位的 IsOpen");
