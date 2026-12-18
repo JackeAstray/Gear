@@ -48,7 +48,7 @@ namespace Gear.UI.Showcase
         }
 
         private readonly List<ItemData> items = new List<ItemData>();
-        private readonly List<GameObject> cells = new List<GameObject>();
+        private readonly Dictionary<ItemData, RectTransform> cells = new Dictionary<ItemData, RectTransform>();
         private RectTransform gridRoot;
         private GearAnimatedContainer entrance;
         private ImageEx detailIcon;
@@ -130,7 +130,7 @@ namespace Gear.UI.Showcase
             Button sort = content.Find("Sort")?.GetComponent<Button>();
             if (sort != null)
             {
-                sort.onClick.RemoveAllListeners();
+                sort.onClick.RemoveListener(SortItems);
                 sort.onClick.AddListener(SortItems);
             }
 
@@ -150,23 +150,22 @@ namespace Gear.UI.Showcase
             Button discard = detail.Find("Discard")?.GetComponent<Button>();
             if (use != null)
             {
-                use.onClick.RemoveAllListeners();
+                use.onClick.RemoveListener(UseSelected);
                 use.onClick.AddListener(UseSelected);
             }
 
             if (equip != null)
             {
-                equip.onClick.RemoveAllListeners();
+                equip.onClick.RemoveListener(EquipSelected);
                 equip.onClick.AddListener(EquipSelected);
             }
 
             if (discard != null)
             {
-                discard.onClick.RemoveAllListeners();
+                discard.onClick.RemoveListener(DiscardSelected);
                 discard.onClick.AddListener(DiscardSelected);
             }
 
-            cells.Clear();
             PopulateGrid();
             entrance = gridRoot.GetComponent<GearAnimatedContainer>();
             if (entrance == null) entrance = gridRoot.gameObject.AddComponent<GearAnimatedContainer>();
@@ -207,22 +206,32 @@ namespace Gear.UI.Showcase
 
         private void PopulateGrid()
         {
-            for (int i = 0; i < cells.Count; i++)
+            foreach (var cell in cells.Values)
             {
-                if (cells[i] != null) Destroy(cells[i]);
+                if (cell != null) Destroy(cell.gameObject);
             }
 
             cells.Clear();
 
             for (int i = 0; i < items.Count && i < Columns * Rows; i++)
             {
-                int col = i % Columns;
-                int row = i / Columns;
-                BuildCell(items[i], i, col * (CellSize + CellGap), row * (CellSize + CellGap));
+                BuildCell(items[i]);
+            }
+            LayoutCells();
+        }
+
+        private void LayoutCells()
+        {
+            for (int i = 0; i < items.Count && i < Columns * Rows; i++)
+            {
+                if (!cells.TryGetValue(items[i], out RectTransform cell) || cell == null) continue;
+                ShowcaseUIFactory.TopLeft(cell, i % Columns * (CellSize + CellGap),
+                    i / Columns * (CellSize + CellGap), CellSize, CellSize);
+                cell.SetAsLastSibling();
             }
         }
 
-        private void BuildCell(ItemData item, int index, float x, float y)
+        private void BuildCell(ItemData item)
         {
             GameObject prefab = Resources.Load<GameObject>("UI/Showcase/InventoryItemCell");
             if (prefab == null)
@@ -234,8 +243,6 @@ namespace Gear.UI.Showcase
             GameObject instance = Instantiate(prefab, gridRoot);
             instance.name = item.Name;
             RectTransform rect = (RectTransform)instance.transform;
-            ShowcaseUIFactory.TopLeft(rect, x, y, CellSize, CellSize);
-            cells.Add(instance);
 
             Color rarityColor = RarityColors[item.Rarity];
             ImageEx cell = instance.GetComponent<ImageEx>();
@@ -250,6 +257,7 @@ namespace Gear.UI.Showcase
                 return;
             }
 
+            cells.Add(item, rect);
             icon.DrawShape = item.Shape;
             icon.color = rarityColor;
             name.text = item.Name;
@@ -271,8 +279,11 @@ namespace Gear.UI.Showcase
             Button button = instance.GetComponent<Button>();
             if (button != null)
             {
-                button.onClick.RemoveAllListeners();
-                button.onClick.AddListener(() => SelectItem(index));
+                button.onClick.AddListener(() =>
+                {
+                    int index = items.IndexOf(item);
+                    if (index >= 0) SelectItem(index);
+                });
             }
 
             GearTooltip.Attach(instance, item.Description, item.Name + " · " + RarityNames[item.Rarity], 0.25f);
@@ -358,13 +369,15 @@ namespace Gear.UI.Showcase
 
         private void SortItems()
         {
+            if (items.Count == 0) return;
+            ItemData selectedItem = items[selectedIndex];
             items.Sort((a, b) =>
             {
                 int rarity = b.Rarity.CompareTo(a.Rarity);
                 return rarity != 0 ? rarity : string.Compare(a.Name, b.Name, StringComparison.Ordinal);
             });
-            PopulateGrid();
-            SelectItem(0);
+            LayoutCells();
+            SelectItem(items.IndexOf(selectedItem));
             ShowToast("已按稀有度排序");
         }
 

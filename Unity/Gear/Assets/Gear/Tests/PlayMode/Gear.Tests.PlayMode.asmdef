@@ -6,7 +6,9 @@
         "Gear.Framework.Runtime",
         "Gear.Framework.Modules",
         "Gear.Utilities",
+        "Gear.UI",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UniTask",
         "UnityEngine.TestRunner"
     ],

@@ -42,6 +42,7 @@ namespace Gear.Utilities.UI.Widgets
         private float autoTimer;
         private float fadeTimer;
         private bool fading;
+        private readonly List<(Button Button, UnityAction Action)> buttonBindings = new();
 
         public IReadOnlyList<Item> Items => items;
         public int CurrentIndex => pageView != null ? pageView.CurrentIndex : 0;
@@ -51,24 +52,46 @@ namespace Gear.Utilities.UI.Widgets
 
         private void OnEnable()
         {
+            BindControls();
+            ApplyPage(CurrentIndex);
+        }
+
+        private void BindControls()
+        {
             if (pageView != null)
             {
-                pageView.PageChanged -= HandlePageChanged;
                 pageView.PageChanged += HandlePageChanged;
             }
 
             BindButtons();
-            ApplyPage(CurrentIndex);
         }
 
         private void OnDisable()
         {
+            UnbindControls();
+            ResetTransition();
+        }
+
+        private void UnbindControls()
+        {
             if (pageView != null) pageView.PageChanged -= HandlePageChanged;
+            foreach (var binding in buttonBindings)
+                if (binding.Button != null) binding.Button.onClick.RemoveListener(binding.Action);
+            buttonBindings.Clear();
+        }
+
+        private void ResetTransition()
+        {
+            autoTimer = 0f;
+            fading = false;
+            if (contentGroup != null) contentGroup.alpha = 1f;
         }
 
         public void Configure(GearPageView view, TMP_Text title, TMP_Text description,
             ImageEx panelBackground, CanvasGroup group, IList<Item> source, IList<Button> buttons = null)
         {
+            UnbindControls();
+            ResetTransition();
             pageView = view;
             titleLabel = title;
             descriptionLabel = description;
@@ -85,11 +108,12 @@ namespace Gear.Utilities.UI.Widgets
             {
                 for (int i = 0; i < buttons.Count; i++)
                 {
-                    if (buttons[i] != null) pageButtons.Add(buttons[i]);
+                    pageButtons.Add(buttons[i]);
                 }
             }
 
-            if (isActiveAndEnabled) OnEnable();
+            if (isActiveAndEnabled) BindControls();
+            ApplyPage(CurrentIndex);
         }
 
         public void SetItems(IList<Item> source)
@@ -147,7 +171,18 @@ namespace Gear.Utilities.UI.Widgets
 
         private void ApplyPage(int index)
         {
-            if (items.Count == 0) return;
+            if (items.Count == 0)
+            {
+                ResetTransition();
+                if (titleLabel != null) titleLabel.text = string.Empty;
+                if (descriptionLabel != null) descriptionLabel.text = string.Empty;
+                if (background != null)
+                {
+                    background.color = Color.clear;
+                    background.sprite = null;
+                }
+                return;
+            }
             index = Mathf.Clamp(index, 0, items.Count - 1);
             Item item = items[index];
             if (titleLabel != null) titleLabel.text = item.title;
@@ -155,7 +190,7 @@ namespace Gear.Utilities.UI.Widgets
             if (background != null)
             {
                 background.color = item.color;
-                if (item.sprite != null) background.sprite = item.sprite;
+                background.sprite = item.sprite;
             }
 
             if (contentGroup != null && isActiveAndEnabled && Application.isPlaying && fadeDuration > 0f)
@@ -173,8 +208,9 @@ namespace Gear.Utilities.UI.Widgets
                 Button button = pageButtons[i];
                 if (button == null) continue;
                 int index = i;
-                button.onClick.RemoveAllListeners();
-                button.onClick.AddListener(() => GoTo(index));
+                UnityAction action = () => GoTo(index);
+                button.onClick.AddListener(action);
+                buttonBindings.Add((button, action));
             }
         }
     }

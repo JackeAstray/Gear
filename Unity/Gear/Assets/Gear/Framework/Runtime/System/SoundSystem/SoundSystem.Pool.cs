@@ -107,6 +107,9 @@ namespace Gear.Framework.Runtime.Sound
         {
             if (prefab != null && !pooledObjects.ContainsKey(prefab))
             {
+                size = Mathf.Max(0, size);
+                int capacity = maxSize > 0 ? maxSize : Mathf.Max(1, size * 2);
+                int prewarmCount = Mathf.Min(size, capacity);
                 var newPool = new UnityEngine.Pool.ObjectPool<GameObject>(
                     createFunc: () => GameObject.Instantiate(prefab, parent),
                     actionOnGet: (obj) =>
@@ -129,16 +132,14 @@ namespace Gear.Framework.Runtime.Sound
                         else UnityEngine.Object.DestroyImmediate(obj);
                     },
                     collectionCheck: true, // 安全检查，防止对象被重复释放
-                    defaultCapacity: size,
-                    maxSize: maxSize > 0 ? maxSize : size * 2
+                    defaultCapacity: prewarmCount,
+                    maxSize: capacity
                 );
 
-                // 预热对象池
-                for (int i = 0; i < size; i++)
-                {
-                    var obj = newPool.Get();
-                    newPool.Release(obj);
-                }
+                // 同时借出所有实例，否则逐个归还会反复借到同一个对象。
+                var prewarmed = new GameObject[prewarmCount];
+                for (int i = 0; i < prewarmed.Length; i++) prewarmed[i] = newPool.Get();
+                foreach (var obj in prewarmed) newPool.Release(obj);
 
                 pooledObjects.Add(prefab, newPool);
             }

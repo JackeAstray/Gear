@@ -38,17 +38,18 @@ namespace Gear.Framework.Runtime.Sound
                 if (IsInited && soundConfigDict != null && soundConfigDict.TryGetValue(index, out SoundConfig soundConfig))
                 {
                     // 同音效限流：在 await 之前判断，防止连点瞬间叠发多个加载协程与同声源实例
-                    if (minSfxRetriggerInterval > 0f && !string.IsNullOrEmpty(soundConfig.Path))
+                    if (minSfxRetriggerInterval > 0f)
                     {
+                        string clipKey = string.Concat(soundConfig.Path, soundConfig.Name);
                         float now = Time.unscaledTime;
-                        if (lastSfxPlayTimes.TryGetValue(soundConfig.Path, out float last)
+                        if (lastSfxPlayTimes.TryGetValue(clipKey, out float last)
                             && now - last < minSfxRetriggerInterval)
                         {
                             return;
                         }
                         // 音效路径数量可能随内容增长；限制字典规模，避免长期运行只增不减。
                         if (lastSfxPlayTimes.Count > 512) lastSfxPlayTimes.Clear();
-                        lastSfxPlayTimes[soundConfig.Path] = now;
+                        lastSfxPlayTimes[clipKey] = now;
                     }
 
                     AudioClip clip = await GetAudioClipAsync(soundConfig.Path, soundConfig.Name);
@@ -88,7 +89,7 @@ namespace Gear.Framework.Runtime.Sound
                                     : bus == SoundBus.Voice ? voiceMixerGroup : sfxMixerGroup;
                                 if (busGroup != null && sfxSources.TryGetValue(go, out AudioSource busSource))
                                     busSource.outputAudioMixerGroup = busGroup;
-                                soundObj.Processing(clip, emitter, loop, effectiveVolume, GameOption.CurrentOption.sfxMuted, pitch, spatialBlend);
+                                soundObj.Processing(this, clip, emitter, loop, effectiveVolume, GameOption.CurrentOption.sfxMuted, pitch, spatialBlend);
                             }
                             else
                             {

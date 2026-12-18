@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Gear.Common;
@@ -24,7 +26,7 @@ namespace Gear.EditorTools.Addressables
     /// 文档：Docs/Addressables/远程部署指南.md
     /// 注意：AK/SK 存于本机 EditorPrefs，请勿提交到版本库；建议使用最小权限的 RAM 子账号。
     /// </summary>
-    public static class AddressablesCdnUploader
+    public static partial class AddressablesCdnUploader
     {
         private const string VersionJsonPath = "Build/Addressables/version.json";
         private const string UploadStatePath = "Build/Addressables/upload_state.json";
@@ -116,6 +118,19 @@ namespace Gear.EditorTools.Addressables
         {
             message = null;
 
+            string endpoint = Endpoint.Trim().TrimEnd('/');
+            if (!endpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !endpoint.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                endpoint = "https://" + endpoint;
+            }
+            if (!Uri.TryCreate(endpoint, UriKind.Absolute, out Uri endpointUri) ||
+                string.IsNullOrEmpty(endpointUri.Host))
+            {
+                message = $"OSS Endpoint 无效：{Endpoint}";
+                return false;
+            }
+
             // 1. 配置校验
             if (string.IsNullOrEmpty(Bucket) || string.IsNullOrEmpty(AccessKey) || string.IsNullOrEmpty(SecretKey))
             {
@@ -129,12 +144,21 @@ namespace Gear.EditorTools.Addressables
                 message = $"未找到 {VersionJsonPath}。请先执行「构建 Content」生成版本清单。";
                 return false;
             }
-            string manifest = File.ReadAllText(VersionJsonPath);
+            JObject manifest;
+            try
+            {
+                manifest = JObject.Parse(File.ReadAllText(VersionJsonPath));
+            }
+            catch (Exception ex) when (ex is JsonException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                message = $"无法读取构建清单: {ex.Message}";
+                return false;
+            }
 
-            string uploadFolder = ReadJsonString(manifest, "remoteUploadFolder");
-            string remoteCatalogFolder = ReadJsonString(manifest, "remoteCatalogFolder");
-            string platform = ReadJsonString(manifest, "platform");
-            string buildVersion = ReadJsonString(manifest, "version");
+            string uploadFolder = manifest.Value<string>("remoteUploadFolder");
+            string remoteCatalogFolder = manifest.Value<string>("remoteCatalogFolder");
+            string platform = manifest.Value<string>("platform") ?? "";
+            string buildVersion = manifest.Value<string>("version") ?? "";
 
             // 容错：remoteUploadFolder 可能是目录，也可能是 settings.json 文件路径（旧版 version.json），
             // 若指向文件则取其所在目录。
@@ -152,82 +176,39 @@ namespace Gear.EditorTools.Addressables
 
             string version = string.IsNullOrEmpty(VersionOverride) ? buildVersion : VersionOverride;
             string prefix = Prefix.Replace("{version}", version);
+            string statePrefix = GetUploadStatePrefix(endpointUri, Bucket);
 
-            // 3. 收集待上传文件：
-            //    - 本地 Bundle：构建输出目录（remoteUploadFolder）下所有 .bundle
-            //    - 远程 Bundle：远程输出目录（remoteCatalogFolder，如 ServerData/WebGL）下的 *.bundle
-            //      （Remote_* 分组产物；客户端按 catalog 内 URL 直接拉取，必须一并上传，否则远程加载 404）
-            //    - 远程 Catalog：远程输出目录下的 catalog_*.bin/.hash/.json（Addressables 2.9.x 为二进制 .bin + .hash）
-            // 注意：本地 catalog（catalog.bin，无版本号前缀）不打进 CDN，不收集。
-            var files = new List<string>();
-            foreach (var f in Directory.GetFiles(uploadFolder, "*.bundle", SearchOption.AllDirectories))
-                files.Add(f);
-
-            // 远程输出目录：优先 version.json 的 remoteCatalogFolder；缺失时按约定 ServerData/{platform} 兜底
+            // 旧清单缺少远端路径时，兼容 ServerData 布局。
             if (string.IsNullOrEmpty(remoteCatalogFolder) || !Directory.Exists(remoteCatalogFolder))
-            {
                 remoteCatalogFolder = Path.Combine(Directory.GetCurrentDirectory(), "ServerData", platform);
-            }
-            // 远程 Bundle（Remote_* 分组产物在 Remote.BuildPath = ServerData/{platform}）
-            foreach (var f in Directory.GetFiles(remoteCatalogFolder, "*.bundle", SearchOption.AllDirectories))
-                files.Add(f);
-            // 远程 Catalog
-            AddCatalogFiles(files, remoteCatalogFolder);
-            // 兼容：构建输出目录下若也存在远程 catalog 一并收集
-            AddCatalogFiles(files, uploadFolder);
-
-            // 按目标 key（{prefix}/{platform}/{文件名}）去重：CDN 目录是扁平结构，
-            // 本地构建目录与 ServerData 里同名的 catalog/bundle 只应上传一份。
-            // 但"同名"不等于"同内容"——两个不同构建目录可能各有一份同名 catalog，
-            // 直接静默丢弃会让 catalog 指向一个内容不匹配的 bundle，这里比较 MD5 并显式告警。
-            var seenKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = files.Count - 1; i >= 0; i--)
+            if (!Directory.Exists(remoteCatalogFolder))
             {
-                string key = $"{prefix}/{platform}/{Path.GetFileName(files[i])}";
-                string md5 = Md5File(files[i]);
-                if (seenKeys.TryGetValue(key, out string previousMd5))
-                {
-                    if (!string.Equals(previousMd5, md5, StringComparison.OrdinalIgnoreCase))
-                    {
-                        Log.Warning($"[OSSUpload] 同名文件内容不同，已保留其中一份：{key}\n" +
-                                    $"  保留: md5={previousMd5}\n  丢弃: {files[i]} (md5={md5})\n" +
-                                    "  请确认这是同一版本构建，否则先清理 ServerData/构建目录再重试。",
-                            channel: LogChannel.Resource);
-                    }
-                    files.RemoveAt(i);
-                }
-                else
-                {
-                    seenKeys[key] = md5;
-                }
+                message = $"远程 Addressables 输出目录不存在：{remoteCatalogFolder}";
+                return false;
             }
 
-            if (files.Count == 0)
+            string keyPrefix = $"{prefix}/{platform}/";
+            var files = CollectUploadFiles(uploadFolder, remoteCatalogFolder);
+            if (!TryPlanUpload(files, keyPrefix, out var artifacts, out message) ||
+                !ValidateManifestArtifacts(manifest, keyPrefix, artifacts, out message))
+            {
+                Log.Error("[OSSUpload] " + message, channel: LogChannel.Resource);
+                return false;
+            }
+            if (artifacts.Count == 0)
             {
                 message = "未找到 .bundle 或远程 catalog（catalog_*.bin/.hash），无可上传内容。";
                 return false;
             }
 
-            // 4. 加载上次上传状态，计算增量
-            var prevState = LoadUploadState();
-            var toUpload = new List<string>();
-            var skipped = 0;
-            foreach (var f in files)
-            {
-                string rel = Path.GetFileName(f);
-                string key = $"{prefix}/{platform}/{rel}";
-                string md5 = Md5File(f);
-                if (prevState.TryGetValue(key, out string prevMd5) && prevMd5 == md5)
-                {
-                    skipped++; // md5 未变，跳过
-                    continue;
-                }
-                toUpload.Add(f);
-            }
+            var state = LoadUploadState();
+            var toUpload = SelectPendingUploads(artifacts, statePrefix, state);
+            int skipped = artifacts.Count - toUpload.Count;
+
 
             if (toUpload.Count == 0)
             {
-                message = $"增量对比完成：全部 {files.Count} 个文件已是最新（跳过 {skipped} 个），无需上传。";
+                message = $"增量对比完成：全部 {artifacts.Count} 个文件已是最新（跳过 {skipped} 个），无需上传。";
                 // 没有任何待上传内容是"成功"而不是失败：否则流水线/CI 会把一次完全正常的
                 // 幂等构建当成上传失败（菜单也会显示"未完成"）。
                 return true;
@@ -245,29 +226,19 @@ namespace Gear.EditorTools.Addressables
             // 6. 逐个上传
             int ok = 0;
             var errors = new List<string>();
-            var newState = new Dictionary<string, string>(prevState);
-            for (int i = 0; i < toUpload.Count; i++)
+            try
             {
-                string f = toUpload[i];
-                string rel = Path.GetFileName(f);
-                string key = $"{prefix}/{platform}/{rel}";
-                EditorUtility.DisplayProgressBar("上传到 OSS",
-                    $"[{i + 1}/{toUpload.Count}] {rel}", (float)i / toUpload.Count);
-
-                string err;
-                if (PutObject(key, f, out err))
-                {
-                    newState[key] = Md5File(f);
-                    ok++;
-                }
-                else
-                {
-                    errors.Add($"{rel}: {err}");
-                }
+                ok = UploadPending(toUpload, statePrefix, state, (key, data) =>
+                    PutObject(key, data, out string error) ? null : error, errors,
+                    (key, index) => EditorUtility.DisplayProgressBar("上传到 OSS",
+                        $"[{index + 1}/{toUpload.Count}] {key}", (float)index / toUpload.Count));
             }
-            EditorUtility.ClearProgressBar();
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
 
-            SaveUploadState(newState);
+            SaveUploadState(state);
 
             if (errors.Count == 0)
             {
@@ -304,7 +275,7 @@ namespace Gear.EditorTools.Addressables
         }
 
         /// <summary>上传单个文件到 OSS，返回是否成功</summary>
-        private static bool PutObject(string objectKey, string localPath, out string error)
+        private static bool PutObject(string objectKey, byte[] data, out string error)
         {
             error = null;
             try
@@ -361,7 +332,6 @@ namespace Gear.EditorTools.Addressables
                     req.Headers["Authorization"] = authorization;
                     req.ContentType = contentType;
 
-                    byte[] data = File.ReadAllBytes(localPath);
                     req.ContentLength = data.Length;
                     using (var stream = req.GetRequestStream())
                         stream.Write(data, 0, data.Length);
@@ -440,123 +410,6 @@ namespace Gear.EditorTools.Addressables
                 files.Add(f);
         }
 
-        // ============================================================
-        //  上传状态（增量记录）
-        // ============================================================
-        private static Dictionary<string, string> LoadUploadState()
-        {
-            var dict = new Dictionary<string, string>();
-            if (!File.Exists(UploadStatePath)) return dict;
-            try
-            {
-                string json = File.ReadAllText(UploadStatePath);
-                // 简单解析 {"files": {"key": "md5", ...}}
-                string filesSection = ExtractBetween(json, "\"files\"", "}");
-                if (string.IsNullOrEmpty(filesSection)) return dict;
-                foreach (var pair in SplitPairs(filesSection))
-                {
-                    string key = Unquote(SubBefore(pair, ':'));
-                    string val = Unquote(SubAfter(pair, ':'));
-                    if (!string.IsNullOrEmpty(key)) dict[key] = val;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Warning($"[OSSUpload] 读取上传状态失败（忽略，将全量对比）: {ex.Message}", channel: LogChannel.Resource);
-            }
-            return dict;
-        }
-
-        private static void SaveUploadState(Dictionary<string, string> state)
-        {
-            try
-            {
-                var sb = new StringBuilder();
-                sb.AppendLine("{");
-                sb.AppendLine("  \"files\": {");
-                int i = 0;
-                foreach (var kv in state)
-                {
-                    sb.Append("    \"").Append(kv.Key).Append("\": \"").Append(kv.Value).Append("\"");
-                    sb.AppendLine(++i < state.Count ? "," : "");
-                }
-                sb.AppendLine("  }");
-                sb.AppendLine("}");
-                string dir = Path.GetDirectoryName(Path.GetFullPath(UploadStatePath));
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.WriteAllText(UploadStatePath, sb.ToString(), Encoding.UTF8);
-            }
-            catch (Exception ex)
-            {
-                Log.Warning($"[OSSUpload] 写入上传状态失败: {ex.Message}", channel: LogChannel.Resource);
-            }
-        }
-
-        // ============================================================
-        //  简易 JSON 取值（避免引入 JSON 库依赖，仅解析已知结构）
-        // ============================================================
-        private static string ReadJsonString(string json, string field)
-        {
-            int idx = json.IndexOf("\"" + field + "\"", StringComparison.Ordinal);
-            if (idx < 0) return "";
-            int colon = json.IndexOf(':', idx);
-            if (colon < 0) return "";
-            int start = json.IndexOf('"', colon);
-            if (start < 0) return "";
-            int end = json.IndexOf('"', start + 1);
-            if (end < 0) return "";
-            return json.Substring(start + 1, end - start - 1);
-        }
-
-        private static string ExtractBetween(string s, string startToken, string endToken)
-        {
-            int i = s.IndexOf(startToken, StringComparison.Ordinal);
-            if (i < 0) return "";
-            i = s.IndexOf('{', i);
-            if (i < 0) return "";
-            int depth = 0;
-            for (int j = i; j < s.Length; j++)
-            {
-                if (s[j] == '{') depth++;
-                else if (s[j] == '}') { depth--; if (depth == 0) return s.Substring(i + 1, j - i - 1); }
-            }
-            return "";
-        }
-
-        private static string[] SplitPairs(string section)
-        {
-            var list = new List<string>();
-            int depth = 0;
-            var cur = new StringBuilder();
-            for (int i = 0; i < section.Length; i++)
-            {
-                char c = section[i];
-                if (c == '{' || c == '[') depth++;
-                else if (c == '}' || c == ']') depth--;
-                if (c == ',' && depth == 0) { list.Add(cur.ToString()); cur.Clear(); }
-                else cur.Append(c);
-            }
-            if (cur.Length > 0) list.Add(cur.ToString());
-            return list.ToArray();
-        }
-
-        private static string SubBefore(string s, char c)
-        {
-            int i = s.IndexOf(c);
-            return i < 0 ? s : s.Substring(0, i);
-        }
-        private static string SubAfter(string s, char c)
-        {
-            int i = s.IndexOf(c);
-            return i < 0 ? "" : s.Substring(i + 1);
-        }
-        private static string Unquote(string s)
-        {
-            s = s.Trim();
-            if (s.Length >= 2 && s[0] == '"' && s[s.Length - 1] == '"')
-                return s.Substring(1, s.Length - 2);
-            return s;
-        }
 
         private static string Md5File(string path)
         {

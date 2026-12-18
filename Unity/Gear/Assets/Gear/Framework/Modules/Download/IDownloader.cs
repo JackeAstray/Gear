@@ -1,4 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -159,8 +159,8 @@ namespace Gear.Framework.Modules.Download
                         uwr.OnDownloadError += (errorCode, errorMsg) =>
                         {
                             DidError = true;
-                            OnDownloadError?.Invoke(idf.Uri, errorCode, errorMsg);
                             incompletedUris.Add(idf.Uri);
+                            OnDownloadError?.Invoke(idf.Uri, errorCode, errorMsg);
                         };
                         uwr.OnDownloadSuccess += () =>
                         {

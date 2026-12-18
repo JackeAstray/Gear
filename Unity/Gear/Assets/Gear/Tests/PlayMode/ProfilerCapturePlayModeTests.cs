@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using Cysharp.Threading.Tasks;
@@ -158,11 +159,8 @@ namespace Gear.Tests.PlayMode
             // GC Alloc 是最关键的一条——每帧分配为 0 才配叫"零 GC"。
             var counters = new List<Counter>
             {
-                new Counter("GC Alloc", "Bytes",
-                    (ProfilerCategory.Internal, "GC Alloc"),
-                    (ProfilerCategory.Internal, "GC.Alloc"),
-                    (ProfilerCategory.Memory, "GC Alloc"),
-                    (ProfilerCategory.Memory, "GC.Alloc")),
+                new Counter("GC Allocated In Frame", "Bytes",
+                    (ProfilerCategory.Memory, "GC Allocated In Frame")),
                 new Counter("Draw Calls", "Count",
                     (ProfilerCategory.Render, "Draw Calls"),
                     (ProfilerCategory.Render, "Draw Calls Count")),
@@ -208,12 +206,10 @@ namespace Gear.Tests.PlayMode
                 for (int i = 0; i < counters.Count; i++) counters[i].TryStart();
 
                 var frameMs = new double[SampleFrames];
-                float lastFrameTime = Time.unscaledDeltaTime;
                 for (int i = 0; i < SampleFrames; i++)
                 {
-                    await UniTask.Yield();
-                    frameMs[i] = (Time.unscaledDeltaTime + lastFrameTime) * 500.0; // 单位换算成 ms
-                    lastFrameTime = Time.unscaledDeltaTime;
+                    await UniTask.NextFrame();
+                    frameMs[i] = Time.unscaledDeltaTime * 1000.0;
                     for (int k = 0; k < samplers.Count; k++) samplers[k].Sample();
                     for (int k = 0; k < counters.Count; k++) counters[k].Sample();
                 }
@@ -273,8 +269,8 @@ namespace Gear.Tests.PlayMode
             sb.Append("  \"graphicsDevice\": \"").Append(SystemInfo.graphicsDeviceType).Append("\",\n");
             sb.Append("  \"frames\": ").Append(SampleFrames).Append(",\n");
             sb.Append("  \"scene\": \"").Append(string.IsNullOrEmpty(sceneName) ? "(engine only)" : sceneName).Append("\",\n");
-            sb.Append("  \"frameAvgMs\": ").Append(frameAvg.ToString("F4")).Append(",\n");
-            sb.Append("  \"frameMaxMs\": ").Append(frameMax.ToString("F4")).Append(",\n");
+            sb.Append("  \"frameAvgMs\": ").Append(frameAvg.ToString("F4", CultureInfo.InvariantCulture)).Append(",\n");
+            sb.Append("  \"frameMaxMs\": ").Append(frameMax.ToString("F4", CultureInfo.InvariantCulture)).Append(",\n");
             sb.Append("  \"recordersStarted\": ").Append(started).Append(",\n");
             sb.Append("  \"samplers\": [\n");
 
@@ -284,8 +280,8 @@ namespace Gear.Tests.PlayMode
                 sb.Append("    { \"name\": \"").Append(s.Name).Append("\", ")
                   .Append("\"category\": \"").Append(s.Category).Append("\", ")
                   .Append("\"samples\": ").Append(s.Samples).Append(", ")
-                  .Append("\"avgMs\": ").Append(s.AvgMs.ToString("F5")).Append(", ")
-                  .Append("\"maxMs\": ").Append(s.MaxMs.ToString("F5")).Append(" }");
+                  .Append("\"avgMs\": ").Append(s.AvgMs.ToString("F5", CultureInfo.InvariantCulture)).Append(", ")
+                  .Append("\"maxMs\": ").Append(s.MaxMs.ToString("F5", CultureInfo.InvariantCulture)).Append(" }");
                 if (i < samplers.Count - 1) sb.Append(',');
                 sb.Append('\n');
             }
@@ -299,7 +295,7 @@ namespace Gear.Tests.PlayMode
                 sb.Append("    { \"name\": \"").Append(c.Name).Append("\", ")
                   .Append("\"unit\": \"").Append(c.Unit).Append("\", ")
                   .Append("\"samples\": ").Append(c.Samples).Append(", ")
-                  .Append("\"avg\": ").Append(c.Avg.ToString("F2")).Append(", ")
+                  .Append("\"avg\": ").Append(c.Avg.ToString("F2", CultureInfo.InvariantCulture)).Append(", ")
                   .Append("\"max\": ").Append(c.Max).Append(" }");
                 if (i < counters.Count - 1) sb.Append(',');
                 sb.Append('\n');

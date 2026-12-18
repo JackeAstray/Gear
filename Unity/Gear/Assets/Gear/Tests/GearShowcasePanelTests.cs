@@ -104,5 +104,24 @@ namespace Gear.Tests
             panel.GoTo(2);
             Assert.AreEqual(1, changes);
         }
+
+        [Test]
+        public void SetItems_EmptyClearsPreviousContentAndAllowsRefill()
+        {
+            panel.GoTo(1);
+            root.GetComponent<CanvasGroup>().alpha = 0.25f;
+            panel.SetItems(null);
+
+            Assert.IsEmpty(title.text);
+            Assert.IsEmpty(description.text);
+            Assert.AreEqual(Color.clear, background.color);
+            Assert.IsNull(background.sprite);
+            Assert.AreEqual(1f, root.GetComponent<CanvasGroup>().alpha);
+
+            panel.SetItems(new[] { new GearShowcasePanel.Item { title = "New", color = Color.white } });
+            Assert.AreEqual("New", title.text);
+            Assert.AreEqual(Color.white, background.color);
+        }
+
     }
 }

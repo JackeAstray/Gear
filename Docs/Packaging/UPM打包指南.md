@@ -31,6 +31,10 @@ Unity -batchmode -quit -projectPath Unity/Gear `
 
 实现：`Editor/Package/GearUpmExporter.cs`。
 
+### 已有导出目录迁移
+
+新版导出器依靠包目录中的 `.gear-upm-export` 标记识别旧产物。若此前导出的目录没有标记，请先将该目录重命名或移到其他位置，也可选择新的输出根。若宿主以 `file:` 安装了旧包，导出后请确认引用指向预期目录。新版再次导出时会先验证新包，将旧包留在相邻的 `.backup-…~` 目录，确认新包可用后即可清理备份。
+
 ## 2. 三种 profile
 
 | 内容 | Runtime | Full | OpenUPM 依赖 |
@@ -40,7 +44,7 @@ Unity -batchmode -quit -projectPath Unity/Gear `
 | 字体 `Fonts/` | 不含 | 含（129 MB） | 不含 |
 | 示例场景 `Scenes/` | 不含 | 含 | 不含 |
 | 示例 UI `UI/Select`、`Resources/Prefabs/UIs` | 不含 | 含 | 不含 |
-| `3rd` 演示资源 | 不含（保留 `3rd/WebGLSupport`） | 含 | 不含（保留 `3rd/WebGLSupport`） |
+| `3rd` 演示资源 | 不含（保留 `3rd/WebGLSupport`） | 含，排除单独授权的 Joystick Pack | 不含（保留 `3rd/WebGLSupport`） |
 | `Editor/UIExamples` | 不含 | 含 | 不含 |
 | 适用 | 接入自己的游戏 | 跑示例 / 完整验收 | 接入方已在用 OpenUPM |
 

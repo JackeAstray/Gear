@@ -52,9 +52,11 @@ namespace Gear.Framework.Modules.Download
         }
 
         /// <summary>写入完成标记（只在确认落盘大小正确后调用）。</summary>
-        private void WriteCompletionMarker()
+        private bool TryWriteCompletionMarker()
         {
-            MarkCompleted(DownloadResultPath);
+            if (MarkCompleted(DownloadResultPath)) return true;
+            FailRequest($"无法写入下载完成标记: {CompletionMarkerPath}");
+            return false;
         }
 
         /// <summary>

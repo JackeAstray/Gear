@@ -391,10 +391,11 @@ namespace Gear.Framework.Runtime.Sound
             pooledObjects.Clear();
 
             // 销毁所有已生成的音效对象（避免 GameObject 泄漏）
-            foreach (var sfxObj in sfxObjects.Values)
+            foreach (var sfxObj in sfxObjects.Keys)
             {
-                if (sfxObj != null)
-                    UnityEngine.Object.Destroy(sfxObj);
+                if (sfxObj == null) continue;
+                if (sfxSources.TryGetValue(sfxObj, out var audioSource) && audioSource != null) audioSource.Stop();
+                DestroyRuntimeObject(sfxObj);
             }
             sfxObjects.Clear();
             sfxSources.Clear();

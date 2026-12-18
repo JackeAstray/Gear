@@ -158,12 +158,18 @@ namespace Gear.Framework.Modules.Download
         {
             if (paused || cancelCalled) return false;
             paused = true;
-            if (currentRequest != null && !currentRequest.isDone)
-            {
-                currentRequest.Abort();
-            }
-            currentRequest?.Dispose();
+            var request = currentRequest;
             currentRequest = null;
+            if (request != null)
+            {
+                if (!request.isDone)
+                {
+                    // 暂停保留已落盘的分块，取消或失败仍按原策略清理。
+                    if (request.downloadHandler is DownloadHandlerFile handler) handler.removeFileOnAbort = false;
+                    request.Abort();
+                }
+                request.Dispose();
+            }
             return true;
         }
 
@@ -216,22 +222,30 @@ namespace Gear.Framework.Modules.Download
             currentRequest?.Dispose();
             currentRequest = null;
 
-            OnCancel?.Invoke();
-            if (abandonOnFailure && !string.IsNullOrEmpty(DownloadResultPath) && File.Exists(DownloadResultPath))
+            if (abandonOnFailure)
             {
-                try
-                {
-                    File.Delete(DownloadResultPath);
-                }
-                catch (Exception ex)
-                {
-                    Log.Error("删除文件失败: {0}", ex);
-                }
+                DeletePartialFile();
             }
-            // 取消/失败后文件不再可信：完成标记必须一起删除，否则下次会把它当成已完成
-            DeleteCompletionMarker();
+            else
+            {
+                // 保留续传数据和 ETag，只清除完成标记。
+                DeleteCompletionMarker();
+            }
+            try { OnCancel?.Invoke(); }
+            catch (Exception ex) { Log.Warning("[UWRExecutor] OnCancel 回调异常（已隔离）: {0}", ex.Message); }
             // 返回 true 表示本次确实执行了取消（幂等重入返回 false 见开头）
             return true;
+        }
+
+        private void FailRequest(string message, UnityWebRequest request = null)
+        {
+            DidError = true;
+            request ??= currentRequest;
+            if (currentRequest == request) currentRequest = null;
+            request?.Dispose();
+            if (abandonOnFailure) DeletePartialFile();
+            else DeleteCompletionMarker();
+            SafeError(message);
         }
 
         /// <summary>
@@ -240,6 +254,7 @@ namespace Gear.Framework.Modules.Download
         /// <returns></returns>
         public UnityWebRequestAsyncOperation HeadRequest()
         {
+            if (paused || cancelCalled || CompletedMultipartDownload || completed) return null;
             UnityWebRequest uwr = null;
             UnityWebRequestAsyncOperation hreq = HTTPHelper.Head(ref uwr, Uri, RequestHeaders, Timeout);
             DidHeadReq = true;
@@ -256,6 +271,8 @@ namespace Gear.Framework.Modules.Download
                         return;
                     }
 
+                    fileETag = null;
+                    expectedSize = 0;
                     if (uwr.result != UnityWebRequest.Result.Success)
                     {
                         Log.Debug("URI {0} 不支持HEAD请求，因此不支持分块下载。 错误: {1}", Uri, uwr.error);
@@ -316,6 +333,7 @@ namespace Gear.Framework.Modules.Download
         /// <returns></returns>
         public override UnityWebRequestAsyncOperation Download()
         {
+            if (paused || cancelCalled) return null;
             // 已完成：返回 null，由 FileDownloader.Dispatch 的 CompletedMultipartDownload 分支收敛计数
             if (CompletedMultipartDownload)
             {
@@ -338,102 +356,71 @@ namespace Gear.Framework.Modules.Download
             UnityWebRequestAsyncOperation resp = null;
             UnityWebRequest uwr = null;
 
-            if (!MultipartDownload)
+            try
             {
-                // 整文件 GET 的 timeout 是"整个请求"预算：Timeout 默认 6 秒是给 200KB 分块的，
-                // 直接拿来卡整文件会让任何大文件必然超时。这里按"至少 256KB/s + 60s 握手/抖动"估算；
-                // 真正卡死（有连接无进度）由 FileDownloader 的"无进度"看门狗取消。
-                int wholeFileTimeout = Math.Max(Timeout, 60);
-                if (expectedSize > 0)
+                string destination = Path.GetFullPath(DownloadResultPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                if (Directory.Exists(destination))
+                    throw new IOException($"下载目标已被目录占用: {destination}");
+
+                if (!MultipartDownload)
                 {
-                    wholeFileTimeout = Math.Max(wholeFileTimeout, (int)(expectedSize / (256 * 1024f)) + 60);
+                    // 整文件 GET 的 timeout 是"整个请求"预算：Timeout 默认 6 秒是给 200KB 分块的，
+                    // 直接拿来卡整文件会让任何大文件必然超时。这里按"至少 256KB/s + 60s 握手/抖动"估算；
+                    // 真正卡死（有连接无进度）由 FileDownloader 的"无进度"看门狗取消。
+                    int wholeFileTimeout = Math.Max(Timeout, 60);
+                    if (expectedSize > 0)
+                    {
+                        wholeFileTimeout = Math.Max(wholeFileTimeout, (int)(expectedSize / (256 * 1024f)) + 60);
+                    }
+                    resp = HTTPHelper.Download(ref uwr, Uri, DownloadPath, isMd5Name, DownloadToRoot, AbandonOnFailure, false, RequestHeaders, wholeFileTimeout);
+                    currentRequest = uwr;
+                    resp.completed += (obj) =>
+                    {
+                        // 与分块路径的续体保持一致（见下方"Cancel() 已 Dispose 本请求：跳过回调"）：
+                        // Cancel 与 Pause 都会 Dispose 当前请求并把字段置空，但本闭包捕获的是局部 uwr，
+                        // 仍指向已释放对象 —— 取消/暂停后继续访问会触碰已 Dispose 的 UWR，且这些收尾动作本就无需执行。
+                        if (cancelCalled || paused || currentRequest != uwr)
+                        {
+                            return;
+                        }
+                        // 必须校验 UWR 结果：失败时不能仅凭文件存在就误报成功
+                        // （下方通用回调会处理失败分支：OnDownloadError + Cancel）
+                        if (uwr == null || uwr.result != UnityWebRequest.Result.Success)
+                        {
+                            return;
+                        }
+                        if (!File.Exists(DownloadResultPath))
+                        {
+                            FailRequest($"下载文件未落盘: {DownloadResultPath}");
+                            return;
+                        }
+                        // 单文件下载完整性：Content-Length 与落盘大小不一致判定为文件损坏（
+                        // 服务器中途截断/代理改写；与分块路径的 expectedSize 校验对齐）
+                        var contentLengthHeader = uwr.GetResponseHeader("Content-Length");
+                        long fileSize = new FileInfo(DownloadResultPath).Length;
+                        if (!string.IsNullOrEmpty(contentLengthHeader)
+                            && long.TryParse(contentLengthHeader, out var contentLength)
+                            && contentLength >= 0
+                            && fileSize != contentLength)
+                        {
+                            FailRequest(string.Format(
+                                "单文件下载大小不匹配（落盘 {0} ≠ Content-Length {1}），判定文件损坏，中止下载", fileSize, contentLength));
+                            return;
+                        }
+                        // 单文件是整包覆盖写：清掉可能残留的续传 sidecar，避免下次误判
+                        try { if (File.Exists(EtagSidecarPath)) File.Delete(EtagSidecarPath); } catch { }
+                        if (!TryWriteCompletionMarker()) return;
+                        progress = 1.0f;
+                        endTime = Environment.TickCount;
+                        bytesDownloaded = fileSize;
+                        SafeSuccess();
+                    };
                 }
-                resp = HTTPHelper.Download(ref uwr, Uri, DownloadPath, isMd5Name, DownloadToRoot, AbandonOnFailure, false, RequestHeaders, wholeFileTimeout);
-                currentRequest = uwr;
-                resp.completed += (obj) =>
+                else
                 {
-                    // 与分块路径的续体保持一致（见下方"Cancel() 已 Dispose 本请求：跳过回调"）：
-                    // Cancel 与 Pause 都会 Dispose 当前请求并把字段置空，但本闭包捕获的是局部 uwr，
-                    // 仍指向已释放对象 —— 取消/暂停后继续访问会触碰已 Dispose 的 UWR，且这些收尾动作本就无需执行。
-                    if (cancelCalled || paused)
-                    {
-                        return;
-                    }
-                    // 必须校验 UWR 结果：失败时不能仅凭文件存在就误报成功
-                    // （下方通用回调会处理失败分支：OnDownloadError + Cancel）
-                    if (uwr == null || uwr.result != UnityWebRequest.Result.Success)
-                    {
-                        return;
-                    }
-                    if (!File.Exists(DownloadResultPath))
-                    {
-                        return;
-                    }
-                    // 单文件下载完整性：Content-Length 与落盘大小不一致判定为文件损坏（
-                    // 服务器中途截断/代理改写；与分块路径的 expectedSize 校验对齐）
-                    var contentLengthHeader = uwr.GetResponseHeader("Content-Length");
-                    long fileSize = new FileInfo(DownloadResultPath).Length;
-                    if (!string.IsNullOrEmpty(contentLengthHeader)
-                        && long.TryParse(contentLengthHeader, out var contentLength)
-                        && contentLength >= 0
-                        && fileSize != contentLength)
-                    {
-                        DidError = true;
-                        SafeError(string.Format(
-                            "单文件下载大小不匹配（落盘 {0} ≠ Content-Length {1}），判定文件损坏，中止下载", fileSize, contentLength));
-                        Cancel();
-                        return;
-                    }
-                    // 单文件是整包覆盖写：清掉可能残留的续传 sidecar，避免下次误判
-                    try { if (File.Exists(EtagSidecarPath)) File.Delete(EtagSidecarPath); } catch { }
-                    progress = 1.0f;
-                    WriteCompletionMarker();
-                    SafeSuccess();
-                    endTime = Environment.TickCount;
-                    bytesDownloaded = fileSize;
-                };
-            }
-            else
-            {
-                try
-                {
-                    long fileSize = 0;
-                    if (File.Exists(DownloadResultPath))
-                    {
-                        try
-                        {
-                            fileSize = new FileInfo(DownloadResultPath).Length;
-                        }
-                        catch (Exception ex)
-                        {
-                            Log.Debug(ex.ToString());
-                            return null;
-                        }
-                    }
-
-                    // 续传身份校验：本地已有内容、但 sidecar 记录的标识与本次 HEAD 的标识不一致时，
-                    // 说明远端文件已被替换，不能把旧字节续到新内容上 → 删除本地分块从头下载。
-                    bool hasRemoteEtag = !string.IsNullOrEmpty(fileETag);
-                    string localEtag = ReadLocalEtag();
-                    if (fileSize > 0 && hasRemoteEtag
-                        && !string.Equals(localEtag, fileETag, StringComparison.Ordinal))
-                    {
-                        Log.Warning("[UWRExecutor] 续传标识不匹配（本地 {0} / 远端 {1}），删除旧分块重新下载: {2}",
-                            localEtag ?? "无", fileETag, DownloadResultPath);
-                        DeletePartialFile();
-                        fileSize = 0;
-                    }
-
+                    long fileSize = GetResumeOffset();
                     long remaining = expectedSize - fileSize;
-                    if (remaining < 0)
-                    {
-                        // 本地文件比远端声明更大：旧文件/损坏，旧实现会直接当“已完成”而保留错误内容
-                        Log.Warning("[UWRExecutor] 本地分块（{0}）大于远端大小（{1}），删除后重新下载: {2}",
-                            fileSize, expectedSize, DownloadResultPath);
-                        DeletePartialFile();
-                        fileSize = 0;
-                    }
-                    remaining = expectedSize - fileSize;
                     if (remaining == 0)
                     {
                         // 本地文件已达到预期大小（断点续传/上次进程在写完后被杀）：本次下载视为已完成。
@@ -441,51 +428,32 @@ namespace Gear.Framework.Modules.Download
                         // 仍认为需要继续分块，于是再次 Dispatch 本执行器，形成 Dispatch ↔ DispatchCompletion
                         // 无限循环（每轮刷一条 Warning，CPU/GC 空转且任务永不结束）。
                         Log.Warning("文件已存在且大小符合要求，跳过下载: {0}", DownloadResultPath);
+                        if (!TryWriteCompletionMarker()) return null;
                         progress = 1.0f;
                         bytesDownloaded = fileSize;
                         CompletedMultipartDownload = true;
                         endTime = Environment.TickCount;
                         WriteLocalEtag();
-                        WriteCompletionMarker();
                         SafeSuccess();
                         return null;
                     }
 
-                    int reqChunkSize = (int)Math.Min((long)chunkSize, remaining);
-
-                    // 在发第一个分块之前就落盘续传身份。
-                    // 原实现只在"下载完成"时写 sidecar（:434/:545），于是一次中断之后本地没有 .etag，
-                    // 下次 resume 的校验会得到 localEtag=null ≠ 远端 ETag，从而 DeletePartialFile 从头再来——
-                    // 标准 CDN 都带 ETag，断点续传在真实环境里等于失效。
-                    WriteLocalEtag();
-
-                    if (RequestHeaders == null)
-                    {
-                        RequestHeaders = new Dictionary<string, string>();
-                    }
-                    RequestHeaders.Remove("Range");
-                    RequestHeaders.Add("Range", $"bytes={fileSize}-{fileSize + reqChunkSize - 1}");
-                    // If-Range：服务器文件已更新（标识不匹配）时返回 200，
-                    // 由 OnCompleteMulti 的 206 校验中止并清理，防止旧 Range + 新内容拼出损坏文件
-                    if (!string.IsNullOrEmpty(fileETag))
-                    {
-                        RequestHeaders.Remove("If-Range");
-                        RequestHeaders.Add("If-Range", fileETag);
-                    }
+                    PrepareRangeHeaders(fileSize, remaining);
 
                     resp = HTTPHelper.Download(ref uwr, Uri, DownloadPath, isMd5Name, DownloadToRoot, AbandonOnFailure, true, RequestHeaders, Timeout);
                     currentRequest = uwr;
                     // resp 是每块新建的 AsyncOperation，不存在重复订阅，直接 +=
-                    resp.completed += OnCompleteMulti;
+                    resp.completed += operation =>
+                    {
+                        if (currentRequest == uwr) OnCompleteMulti(operation);
+                    };
                 }
-                catch (Exception e)
-                {
-                    // 异常路径必须标记错误：否则 resp 为 null → Download() 返回 null，
-                    // FileDownloader 会把该 URI 当"已处理"递减计数，文件静默丢失且整体仍报成功
-                    DidError = true;
-                    SafeError(e.Message);
-                    Log.Error(e.ToString());
-                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("[UWRExecutor] 无法启动下载: {0}", ex.Message);
+                FailRequest(ex.Message, uwr);
+                return null;
             }
 
             if (resp != null)
@@ -498,16 +466,17 @@ namespace Gear.Framework.Modules.Download
                         if (uwr == null || currentRequest != uwr) return;
                         if (uwr.result != UnityWebRequest.Result.Success)
                         {
-                            DidError = true;
-                            SafeError(uwr.error);
-                            Cancel();
+                            FailRequest(uwr.error, uwr);
                         }
                     }
                     finally
                     {
                         // 请求结束：释放 UWR 原生资源，避免每个文件/分块泄漏
-                        uwr?.Dispose();
-                        if (currentRequest == uwr) currentRequest = null;
+                        if (currentRequest == uwr)
+                        {
+                            currentRequest = null;
+                            uwr?.Dispose();
+                        }
                     }
                 };
             }
@@ -522,7 +491,7 @@ namespace Gear.Framework.Modules.Download
         internal void OnCompleteMulti(AsyncOperation obj)
         {
             // 分块请求失败或已被 Cancel：不触发任何成功事件
-            // （失败由通用回调走 OnDownloadError + Cancel 分支；
+            // （失败由通用回调走 OnDownloadError + FailRequest 分支；
             //   若不校验，残留部分文件时会把失败误报为成功，甚至误删已完整文件）
             if (currentRequest == null || currentRequest.result != UnityWebRequest.Result.Success)
             {
@@ -534,14 +503,13 @@ namespace Gear.Framework.Modules.Download
             // 且 fileSize > expectedSize 会导致后续块永不满足 == 判断而无限循环直到超时。
             if (currentRequest.responseCode != 206)
             {
-                DidError = true;
-                SafeError(string.Format("服务器忽略 Range 头（HTTP {0}），中止分块下载以免文件被重复追加损坏", currentRequest.responseCode));
-                Cancel();
+                FailRequest(string.Format("服务器忽略 Range 头（HTTP {0}），中止分块下载以免文件被重复追加损坏", currentRequest.responseCode));
                 return;
             }
 
             if (!File.Exists(DownloadResultPath))
             {
+                FailRequest($"下载分块未落盘: {DownloadResultPath}");
                 return;
             }
             long fileSize = new FileInfo(DownloadResultPath).Length;
@@ -549,25 +517,25 @@ namespace Gear.Framework.Modules.Download
             // 文件已超过预期大小：说明发生重复追加（如中途服务端改返回全量），中止并清理
             if (fileSize > expectedSize)
             {
-                DidError = true;
-                SafeError(string.Format("分块下载文件大小超过预期（{0} > {1}），判定文件损坏，中止下载", fileSize, expectedSize));
-                Cancel();
+                FailRequest(string.Format("分块下载文件大小超过预期（{0} > {1}），判定文件损坏，中止下载", fileSize, expectedSize));
                 return;
             }
 
-            SafeChunkSuccess();
+            bool isFinalChunk = fileSize == expectedSize;
+            if (isFinalChunk && !TryWriteCompletionMarker()) return;
+
             progress = expectedSize > 0 ? (float)fileSize / expectedSize : 0f;
             bytesDownloaded = fileSize;
 
-            if (fileSize == expectedSize)
+            if (isFinalChunk)
             {
                 // 记录本次内容标识：下次续传必须与远端标识一致，才允许复用本地文件
                 WriteLocalEtag();
-                WriteCompletionMarker();
-                SafeSuccess();
                 endTime = Environment.TickCount;
                 CompletedMultipartDownload = true;
             }
+            SafeChunkSuccess();
+            if (isFinalChunk) SafeSuccess();
         }
     }
 }

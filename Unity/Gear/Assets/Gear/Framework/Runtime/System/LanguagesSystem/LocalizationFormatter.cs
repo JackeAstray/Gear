@@ -39,8 +39,9 @@ namespace Gear.Framework.Runtime.Languages
                     return count == 1 ? "one" : "other";
                 case "ru-ru":
                 {
-                    int mod10 = count % 10;
-                    int mod100 = count % 100;
+                    long absoluteCount = Math.Abs((long)count);
+                    long mod10 = absoluteCount % 10;
+                    long mod100 = absoluteCount % 100;
                     if (mod10 == 1 && mod100 != 11) return "one";
                     if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "few";
                     return "many";

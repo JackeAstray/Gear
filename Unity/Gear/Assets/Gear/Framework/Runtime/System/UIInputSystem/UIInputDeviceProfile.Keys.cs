@@ -46,14 +46,19 @@ namespace Gear.Framework.Runtime.UIInput
             if (string.IsNullOrEmpty(key)) return null;
 
             // product 本身可能包含 '#'，只把末尾的 "#dup<数字>" 视为会话序号
-            int dupIndex = key.LastIndexOf("#dup", StringComparison.Ordinal);
-            if (dupIndex < 0) return key;
+            return IsSessionDuplicateKey(key) ? null : key;
+        }
 
-            for (int i = dupIndex + 4; i < key.Length; i++)
+        internal static bool IsSessionDuplicateKey(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return false;
+            int duplicateIndex = key.LastIndexOf("#dup", StringComparison.Ordinal);
+            if (duplicateIndex < 0 || duplicateIndex + 4 == key.Length) return false;
+            for (int i = duplicateIndex + 4; i < key.Length; i++)
             {
-                if (!char.IsDigit(key[i])) return key; // 不是序号后缀，按稳定键处理
+                if (!char.IsDigit(key[i])) return false;
             }
-            return null;
+            return true;
         }
 
         /// <summary>

@@ -29,7 +29,205 @@ namespace Gear.Tests.PlayMode
             public override UniTask OnGameStartAsync() => UniTask.CompletedTask;
         }
 
+        [UIWindow("ResultWindow", Static = true)]
+        private sealed class ResultWindow : UIController
+        {
+            public override void OnClose()
+            {
+                base.OnClose();
+                throw new System.InvalidOperationException("close hook failure");
+            }
+        }
+
         private readonly List<GameObject> spawned = new List<GameObject>();
+
+        [UIWindow("GearTestPooledResult", Pooled = true, Modal = true)]
+        private sealed class PooledResultWindow : UIController { }
+
+        [UIWindow("GearTestMissingResultPrefab")]
+        private sealed class MissingResultWindow : UIController { }
+
+        [UnityTest]
+        public IEnumerator DestroyPooledWindow_ResetsModalBeforeCancellingWaiter()
+        {
+            const string id = "GearTestPooledResult";
+            var ui = Modules.Get<UISystem>();
+            var window = CreateWindow(id);
+            var instance = window.gameObject;
+            Inject(ui, window, id, isStatic: false);
+            var result = UIRouter.PushForResultAsync<PooledResultWindow, string>();
+            Assert.IsFalse(result.GetAwaiter().IsCompleted);
+            UIRouter.NotifyPushed(id, true);
+            Assert.AreEqual(1, UIRouter.ModalDepth);
+            var observation = ObserveCancellation();
+
+            ui.DestroyWindow(id);
+
+            Assert.IsTrue(observation.GetAwaiter().IsCompleted);
+            var observed = observation.GetAwaiter().GetResult();
+            Assert.IsFalse(observed.HasValue);
+            Assert.AreEqual(0, observed.ModalDepth);
+            Assert.IsTrue(UIRouter.Stack.IsEmpty);
+            Assert.IsTrue(instance != null, "窗口实例应保留在池中");
+            Assert.IsFalse(instance.activeSelf);
+            yield return null;
+
+            async UniTask<(bool HasValue, int ModalDepth)> ObserveCancellation()
+            {
+                var cancellation = await result;
+                return (cancellation.HasValue, UIRouter.ModalDepth);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DuplicateResultRequest_DoesNotReplaceOriginalWaiter()
+        {
+            var ui = Modules.Get<UISystem>();
+            Inject(ui, CreateWindow("ResultWindow"), "ResultWindow", isStatic: true);
+            var original = UIRouter.PushForResultAsync<ResultWindow, string>();
+            var duplicate = UIRouter.PushForResultAsync<ResultWindow, string>();
+            Assert.IsTrue(duplicate.GetAwaiter().IsCompleted);
+            Assert.IsFalse(duplicate.GetAwaiter().GetResult().HasValue);
+            Assert.IsFalse(original.GetAwaiter().IsCompleted);
+            Assert.IsTrue(UIRouter.CloseWindowWithResult("ResultWindow", "accepted"));
+            Assert.AreEqual("accepted", original.GetAwaiter().GetResult().Value);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MissingWindow_ReturnsNoneAndAllowsRetry()
+        {
+            const string id = "GearTestMissingResultPrefab";
+            var ui = Modules.Get<UISystem>();
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("资源没有找到.*" + id));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("LoadWindowAsync.*" + id + ".*加载失败"));
+            var failed = UIRouter.PushForResultAsync<MissingResultWindow, string>();
+            for (int frame = 0; frame < 120 && !failed.GetAwaiter().IsCompleted; frame++)
+                yield return null;
+            Assert.IsTrue(failed.GetAwaiter().IsCompleted);
+            Assert.IsFalse(failed.GetAwaiter().GetResult().HasValue);
+            Assert.IsTrue(UIRouter.Stack.IsEmpty);
+
+            Inject(ui, CreateWindow(id), id, isStatic: true);
+            var retry = UIRouter.PushForResultAsync<MissingResultWindow, string>();
+            Assert.IsFalse(retry.GetAwaiter().IsCompleted);
+            Assert.IsTrue(UIRouter.CloseWindowWithResult(id, "retry"));
+            Assert.AreEqual("retry", retry.GetAwaiter().GetResult().Value);
+        }
+
+        [UnityTest]
+        public IEnumerator CloseWithResult_WhenCloseThrows_CancelsWaiter()
+        {
+            UISystem ui = Modules.Get<UISystem>();
+            var go = new GameObject("ResultWindow");
+            spawned.Add(go);
+            var controller = go.AddComponent<ResultWindow>();
+            controller.uiName = "ResultWindow";
+            controller.OnInit();
+            Inject(ui, controller, "ResultWindow", isStatic: true);
+
+            var task = UIRouter.PushForResultAsync<ResultWindow, string>();
+            Assert.IsFalse(task.GetAwaiter().IsCompleted);
+
+            var error = Assert.Throws<System.InvalidOperationException>(() =>
+                UIRouter.CloseWindowWithResult("ResultWindow", "accepted"));
+            Assert.AreEqual("close hook failure", error.Message);
+            Assert.IsTrue(task.GetAwaiter().IsCompleted, "关闭失败也必须结束原结果等待");
+            Assert.IsFalse(task.GetAwaiter().GetResult().HasValue);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator DestroyWindow_CancelsPendingResultRequest()
+        {
+            UISystem ui = Modules.Get<UISystem>();
+            Inject(ui, CreateWindow("ResultWindow"), "ResultWindow", isStatic: false);
+
+            UniTask<WindowResult<string>> resultTask = UIRouter.PushForResultAsync<ResultWindow, string>();
+            Assert.IsFalse(resultTask.GetAwaiter().IsCompleted, "窗口结果等待应处于挂起状态");
+
+            ui.DestroyWindow("ResultWindow");
+
+            Assert.IsTrue(resultTask.GetAwaiter().IsCompleted, "直接销毁窗口应完成结果等待");
+            Assert.IsFalse(resultTask.GetAwaiter().GetResult().HasValue, "销毁窗口应按取消结果处理");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator CloseWithResult_CompletesWaiterAfterWindowCloses()
+        {
+            UISystem ui = Modules.Get<UISystem>();
+            UIController window = CreateWindow("ResultWindow");
+            Inject(ui, window, "ResultWindow", isStatic: true);
+
+            UniTask<WindowResult<string>> resultTask = UIRouter.PushForResultAsync<ResultWindow, string>();
+            bool reopenedAfterResult = false;
+            WindowResult<string> observedResult = WindowResult<string>.None;
+            UniTask observer = ReopenAfterResult();
+
+            Assert.IsTrue(UIRouter.CloseWindowWithResult("ResultWindow", "accepted"));
+            Assert.IsTrue(reopenedAfterResult, "结果等待者恢复时，窗口关闭流程应已完成");
+            Assert.IsTrue(ui.IsOpen("ResultWindow"), "等待者应能在结果回传后安全重开窗口");
+            Assert.AreEqual("accepted", observedResult.Value);
+            yield return null;
+
+            async UniTask ReopenAfterResult()
+            {
+                observedResult = await resultTask;
+                ui.OpenWindow("ResultWindow");
+                reopenedAfterResult = ui.IsOpen("ResultWindow");
+            }
+        }
+
+
+        [UnityTest]
+        public IEnumerator DestroyAllWindows_CancelsResultsAndClearsNavigation()
+        {
+            UISystem ui = Modules.Get<UISystem>();
+            var window = CreateWindow("ResultWindow");
+            Inject(ui, window, "ResultWindow", isStatic: true);
+            var result = UIRouter.PushForResultAsync<ResultWindow, string>();
+            Assert.IsFalse(result.GetAwaiter().IsCompleted);
+            UIRouter.NotifyPushed("ResultWindow", true);
+
+            ui.DestroyAllWindows();
+            ui.DestroyAllWindows();
+
+            Assert.IsTrue(result.GetAwaiter().IsCompleted);
+            Assert.IsFalse(result.GetAwaiter().GetResult().HasValue);
+            Assert.IsTrue(window == null);
+            Assert.IsTrue(UIRouter.Stack.IsEmpty);
+            Assert.AreEqual(0, UIRouter.ModalDepth);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Clear_ResetsRoutingBeforeResumingResultWaiters()
+        {
+            UISystem ui = Modules.Get<UISystem>();
+            Inject(ui, CreateWindow("ResultWindow"), "ResultWindow", isStatic: true);
+            var result = UIRouter.PushForResultAsync<ResultWindow, string>();
+            Assert.IsFalse(result.GetAwaiter().IsCompleted);
+            UIRouter.NotifyPushed("ResultWindow", true);
+            Assert.IsFalse(UIRouter.Stack.IsEmpty);
+            Assert.AreEqual(1, UIRouter.ModalDepth);
+            var observation = ObserveCancellation();
+
+            ui.Clear();
+
+            Assert.IsTrue(observation.GetAwaiter().IsCompleted);
+            var observed = observation.GetAwaiter().GetResult();
+            Assert.IsFalse(observed.HasValue);
+            Assert.IsTrue(observed.StackWasEmpty);
+            Assert.AreEqual(0, observed.ModalDepth);
+            yield return null;
+
+            async UniTask<(bool HasValue, bool StackWasEmpty, int ModalDepth)> ObserveCancellation()
+            {
+                var cancellation = await result;
+                return (cancellation.HasValue, UIRouter.Stack.IsEmpty, UIRouter.ModalDepth);
+            }
+        }
 
         [UnitySetUp]
         public IEnumerator SetUp()

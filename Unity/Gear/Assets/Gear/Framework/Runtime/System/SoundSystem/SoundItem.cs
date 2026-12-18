@@ -12,6 +12,7 @@ namespace Gear.Framework.Runtime.Sound
         private const float ScheduledOffset = 0.02f;
 
         private AudioSource source;
+        private SoundSystem owner;
 
         private void Awake()
         {
@@ -31,10 +32,17 @@ namespace Gear.Framework.Runtime.Sound
         /// <param name="spatialBlend">3D 空间混合（0=纯 2D，1=纯 3D）</param>
         public void Processing(AudioClip audioClip, Transform emitter, bool loop, float volume, bool mute, float pitch = 1f, float spatialBlend = 0f)
         {
+            Processing(owner ?? SoundSystem.GetOrInstance(), audioClip, emitter, loop, volume, mute, pitch, spatialBlend);
+        }
+
+        internal void Processing(SoundSystem system, AudioClip audioClip, Transform emitter, bool loop,
+            float volume, bool mute, float pitch, float spatialBlend)
+        {
+            owner = system;
             if (audioClip == null)
             {
                 // 如果没有有效的音频剪辑，则立即回收
-                SoundSystem.GetOrInstance().Recycle(gameObject);
+                system.Recycle(gameObject);
                 return;
             }
 
@@ -46,10 +54,10 @@ namespace Gear.Framework.Runtime.Sound
             {
                 // sfxRoot 可能已被 SoundSystem.Clear() 销毁并置 null（在途 PlaySfx 的 await 恢复交错）：
                 // 判空并回收对象，避免 NRE 且防止已 Spawn 对象成为泄漏条目
-                var root = SoundSystem.GetOrInstance().sfxRoot;
+                var root = system.sfxRoot;
                 if (root == null)
                 {
-                    SoundSystem.GetOrInstance().Recycle(gameObject);
+                    system.Recycle(gameObject);
                     return;
                 }
                 transform.parent = root.transform;
@@ -57,6 +65,7 @@ namespace Gear.Framework.Runtime.Sound
 
             transform.localPosition = Vector3.zero;
 
+            if (source == null) source = GetComponent<AudioSource>();
             source.clip = audioClip;
             source.volume = volume;
             source.loop = loop;
@@ -70,7 +79,6 @@ namespace Gear.Framework.Runtime.Sound
             double scheduleTime = AudioSettings.dspTime + ScheduledOffset;
             source.PlayScheduled(scheduleTime);
 
-            var system = SoundSystem.GetOrInstance();
             if (loop)
             {
                 system.UntrackSfx(gameObject);
@@ -98,7 +106,7 @@ namespace Gear.Framework.Runtime.Sound
         /// <summary>对象被禁用/回收时移除统一回收表中的条目。</summary>
         private void OnDisable()
         {
-            SoundSystem.GetOrInstance().UntrackSfx(gameObject);
+            owner?.UntrackSfx(gameObject);
         }
     }
 }

@@ -278,12 +278,23 @@ namespace Gear.Framework.Runtime.UI
         /// </summary>
         internal static void NotifySystemClearing()
         {
-            // 先完成等待者：slot.Cancel 内部 TrySetResult(None)，await 会正常返回而不是抛异常
-            if (pendingResults.Count > 0)
+            var slots = pendingResults.DetachAll();
+
+            stack.Clear();
+            ResetModal();
+
+            cancelSubscription?.Dispose();
+            cancelSubscription = null;
+            closeSubscription?.Dispose();
+            closeSubscription = null;
+            hooked = false;
+            hookedCloseSubject = null;
+            hookedCancelSubject = null;
+
+            // 等待者可能同步恢复，因此先清理路由状态与订阅。
+            if (slots.Length > 0)
             {
-                var slots = new List<IWindowResultSlot>(pendingResults.Values);
-                pendingResults.Clear();
-                for (int i = 0; i < slots.Count; i++)
+                for (int i = 0; i < slots.Length; i++)
                 {
                     try
                     {
@@ -296,17 +307,6 @@ namespace Gear.Framework.Runtime.UI
                     }
                 }
             }
-
-            stack.Clear();
-            ResetModal();
-
-            cancelSubscription?.Dispose();
-            cancelSubscription = null;
-            closeSubscription?.Dispose();
-            closeSubscription = null;
-            hooked = false;
-            hookedCloseSubject = null;
-            hookedCancelSubject = null;
         }
 
         /// <summary>域重载关闭时静态栈不会自动复位，这里跟随 Play 会话复位。</summary>

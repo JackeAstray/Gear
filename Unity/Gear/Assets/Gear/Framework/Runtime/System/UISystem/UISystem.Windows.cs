@@ -138,7 +138,7 @@ namespace Gear.Framework.Runtime.UI
         /// </summary>
         public async UniTask<UILoadState> OpenWindowAsync<T>(params object[] args) where T : UIController
         {
-            return await OpenWindowAsync(typeof(T).Name, args);
+            return await OpenWindowAsync(UIWindowCatalog.GetId(typeof(T)), args);
         }
 
         /// <summary>
@@ -316,6 +316,7 @@ namespace Gear.Framework.Runtime.UI
 
             uiState.uiWindow = null;
             uiStateCache.Remove(uiName);
+            UIRouter.NotifyDestroyed(uiName);
         }
 
         /// <summary>窗口放回对象池：调用 OnDespawned 钩子 → 挂池根并隐藏。池满直接销毁当前对象。</summary>

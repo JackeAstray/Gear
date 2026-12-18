@@ -29,7 +29,7 @@ namespace Gear.EditorTools.Package
     /// 菜单：Gear → 打包 → 导出 UPM 包（运行时 / 完整）
     /// 命令行：Unity -batchmode -quit -projectPath ... -executeMethod Gear.EditorTools.Package.GearUpmExporter.ExportRuntimeBatch
     /// </summary>
-    public static class GearUpmExporter
+    public static partial class GearUpmExporter
     {
         public enum PackageProfile
         {
@@ -49,6 +49,7 @@ namespace Gear.EditorTools.Package
         private const string PackageName = "com.jackeastray.gear";
         private const string PackageVersion = "2.0.0";
         private const string DefaultOutputRelative = "Build/Packages";
+        private const string ExportMarker = ".gear-upm-export";
 
         /// <summary>默认输出根（<c>&lt;project&gt;/Build/Packages</c>）。</summary>
         public static string DefaultOutputRoot =>
@@ -113,28 +114,51 @@ namespace Gear.EditorTools.Package
 
             string packageDir = Path.GetFullPath(Path.Combine(outputRoot, PackageName));
             string sourceFull = Path.GetFullPath(sourceRoot);
-            if (packageDir.StartsWith(sourceFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            if (IsSameOrInside(packageDir, sourceFull) || IsSameOrInside(sourceFull, packageDir))
             {
-                Debug.LogError("[GearUpm] 输出目录不能位于框架源码目录内部");
+                Debug.LogError("[GearUpm] 输出目录不能与框架源码目录重叠");
                 return false;
             }
 
-            // 1. 清理旧包（只清理我们自己创建的包目录）
-            if (Directory.Exists(packageDir))
+            if (!CanPublishTo(packageDir)) return false;
+            bool replacing = Directory.Exists(packageDir);
+            if (replacing && !Application.isBatchMode &&
+                !EditorUtility.DisplayDialog("替换导出目录",
+                    $"新包校验成功后将替换此目录，旧包保留为备份。\n{packageDir}", "替换", "取消"))
             {
-                // 输出根由调用方选择，可能是某个本地 git clone / file: 安装源；
-                // 批处理（CI）照旧直接覆盖，交互式导出先确认，避免误删别人的包目录。
-                if (!Application.isBatchMode &&
-                    !EditorUtility.DisplayDialog("覆盖导出目录",
-                        $"目标包目录已存在，是否删除并重新导出？\n{packageDir}", "覆盖", "取消"))
+                return false;
+            }
+
+            string suffix = Guid.NewGuid().ToString("N");
+            string stagingDir = packageDir + ".staging-" + suffix + "~";
+            Directory.CreateDirectory(stagingDir);
+            try
+            {
+                int copied = BuildStagedPackage(profile, sourceRoot, stagingDir);
+                if (!Validate(stagingDir, out string error))
                 {
+                    Debug.LogError($"[GearUpm] 包校验失败: {error}");
                     return false;
                 }
-                MakeWritable(packageDir);
-                Directory.Delete(packageDir, true);
-            }
-            Directory.CreateDirectory(packageDir);
 
+                WriteText(Path.Combine(stagingDir, ExportMarker), PackageName);
+                long bytes = DirectorySize(stagingDir);
+                if (!CanPublishTo(packageDir)) return false;
+                string backupDir = replacing ? packageDir + ".backup-" + suffix + "~" : null;
+                PublishStagedPackage(stagingDir, packageDir, backupDir);
+                Debug.Log($"[GearUpm] 导出完成: {packageDir}（{profile}，{copied} 个源文件，" +
+                          $"{bytes / 1024f / 1024f:F1} MB）");
+                if (reveal) EditorUtility.RevealInFinder(packageDir);
+                return true;
+            }
+            finally
+            {
+                if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
+            }
+        }
+
+        private static int BuildStagedPackage(PackageProfile profile, string sourceRoot, string packageDir)
+        {
             // 2. 复制运行时 / 编辑器资源
             int copied = 0;
             foreach (string file in Directory.GetFiles(sourceRoot, "*", SearchOption.AllDirectories))
@@ -201,18 +225,49 @@ namespace Gear.EditorTools.Package
                 WriteText(Path.Combine(packageDir, "CHANGELOG.md"), BuildChangelog());
             }
 
-            // 5. 校验 + 报告
-            if (!Validate(packageDir, out string error))
+            return copied;
+        }
+
+        private static bool IsSameOrInside(string path, string root) =>
+            string.Equals(path, root, StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        private static bool CanPublishTo(string packageDir)
+        {
+            if (File.Exists(packageDir)) return false;
+            for (var dir = new DirectoryInfo(packageDir); dir != null; dir = dir.Parent)
             {
-                Debug.LogError($"[GearUpm] 包校验失败: {error}");
+                if (!dir.Exists || (dir.Attributes & FileAttributes.ReparsePoint) == 0) continue;
+                Debug.LogError($"[GearUpm] 输出路径经过目录链接: {dir.FullName}");
                 return false;
             }
 
-            long bytes = DirectorySize(packageDir);
-            Debug.Log($"[GearUpm] 导出完成: {packageDir}（{profile}，{copied} 个源文件，" +
-                      $"{bytes / 1024f / 1024f:F1} MB）");
-            if (reveal) EditorUtility.RevealInFinder(packageDir);
-            return true;
+            string marker = Path.Combine(packageDir, ExportMarker);
+            if (!Directory.Exists(packageDir) || (File.Exists(marker) && File.ReadAllText(marker) == PackageName))
+                return true;
+
+            Debug.LogError($"[GearUpm] 目标目录缺少有效的导出标记，请移走现有目录或选择新的输出根: {packageDir}");
+            return false;
+        }
+
+        private static void PublishStagedPackage(string stagingDir, string packageDir, string backupDir)
+        {
+            if (backupDir != null)
+            {
+                Directory.Move(packageDir, backupDir);
+                Debug.Log($"[GearUpm] 旧包备份: {backupDir}");
+            }
+
+            try
+            {
+                Directory.Move(stagingDir, packageDir);
+            }
+            catch
+            {
+                if (backupDir != null && !Directory.Exists(packageDir) && !File.Exists(packageDir))
+                    Directory.Move(backupDir, packageDir);
+                throw;
+            }
         }
 
         // ---------------------------------------------------------------- 排除规则
@@ -230,8 +285,10 @@ namespace Gear.EditorTools.Package
                 return true;
             }
 
-            // 永不进包：测试、文档、示例入口（Game/）
+            // 永不进包：测试、文档、示例入口（Game/）及单独授权的 Joystick Pack。
             if (rel.StartsWith("Tests/", StringComparison.Ordinal) ||
+                rel.StartsWith("3rd/Joystick Pack/", StringComparison.Ordinal) ||
+                rel == "3rd/Joystick Pack.meta" ||
                 rel.StartsWith("Documentation/", StringComparison.Ordinal) ||
                 rel.StartsWith("Game/", StringComparison.Ordinal) ||
                 rel.StartsWith("Library/", StringComparison.Ordinal) ||
@@ -282,7 +339,6 @@ namespace Gear.EditorTools.Package
                    rel.StartsWith("Scenes/", StringComparison.Ordinal) ||
                    rel.StartsWith("UI/Select/", StringComparison.Ordinal) ||
                    rel.StartsWith("Resources/Prefabs/UIs/", StringComparison.Ordinal) ||
-                   rel.StartsWith("3rd/Joystick Pack/", StringComparison.Ordinal) ||
                    rel.StartsWith("3rd/Animated Loading Icons/", StringComparison.Ordinal) ||
                    rel.StartsWith("3rd/UI/", StringComparison.Ordinal);
         }
@@ -295,7 +351,6 @@ namespace Gear.EditorTools.Package
                 case "Scenes.meta":
                 case "UI/Select.meta":
                 case "Resources/Prefabs/UIs.meta":
-                case "3rd/Joystick Pack.meta":
                 case "3rd/Animated Loading Icons.meta":
                 case "3rd/UI.meta":
                 case "Editor/UIExamples.meta":
@@ -303,44 +358,6 @@ namespace Gear.EditorTools.Package
                 default:
                     return false;
             }
-        }
-
-        // ---------------------------------------------------------------- 元数据
-
-        private static string BuildPackageJson(PackageProfile profile)
-        {
-            string cysharpDeps = profile == PackageProfile.RuntimeOpenUpm
-                ? @",
-    ""com.cysharp.unitask"": ""2.5.11"""
-                : string.Empty;
-
-            return @"{
-  ""name"": ""__NAME__"",
-  ""displayName"": ""Gear"",
-  ""version"": ""__VERSION__"",
-  ""unity"": ""6000.3"",
-  ""description"": ""Unity game framework: pure C# lifecycle, modular systems, four-transport networking, Addressables hot update, SDF shape UI."",
-  ""author"": { ""name"": ""Gear"" },
-  ""license"": ""Apache-2.0"",
-  ""keywords"": [ ""unity"", ""framework"", ""ugui"", ""addressables"", ""unitask"" ],
-  ""dependencies"": {
-    ""com.unity.addressables"": ""2.9.1"",
-    ""com.unity.inputsystem"": ""1.18.0"",
-    ""com.unity.nuget.newtonsoft-json"": ""3.2.2""__CYSHARP__,
-    ""com.unity.ugui"": ""2.0.0"",
-    ""com.unity.render-pipelines.universal"": ""17.3.0""
-  },
-  ""samples"": [
-    {
-      ""displayName"": ""Hello World"",
-      ""description"": ""最小入口：运行时创建一个 uGUI 文本，不依赖场景/预制体。"",
-      ""path"": ""Samples~/HelloWorld""
-    }
-  ]
-}
-".Replace("__NAME__", PackageName)
- .Replace("__VERSION__", PackageVersion)
- .Replace("__CYSHARP__", cysharpDeps);
         }
 
         private static string BuildReadme(PackageProfile profile)
@@ -536,14 +553,6 @@ Unity 6000.3 游戏框架（{profile} 包）。
                 total += new FileInfo(file).Length;
             }
             return total;
-        }
-
-        private static void MakeWritable(string dir)
-        {
-            foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
-            {
-                File.SetAttributes(file, FileAttributes.Normal);
-            }
         }
     }
 }

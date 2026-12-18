@@ -755,22 +755,10 @@ namespace Gear.Framework.Modules
             public int MessageCountInWindow;
             public int DroppedMessages;
 
-            // 可靠消息 seq 去重（主线程访问）：ACQ 丢失重发时防止重复派发业务消息
-            const int MaxTrackedSeqs = 256;
-            readonly HashSet<int> recentReliableSeqs = new HashSet<int>();
-            readonly Queue<int> reliableSeqOrder = new Queue<int>();
+            readonly ReliableSequenceWindow reliableSequences = new ReliableSequenceWindow();
 
-            /// <summary>标记可靠消息 seq 已处理；返回 false 表示重复 seq（已处理过）</summary>
-            public bool TryMarkReliableSeq(int seq)
-            {
-                if (!recentReliableSeqs.Add(seq)) return false;
-                reliableSeqOrder.Enqueue(seq);
-                while (reliableSeqOrder.Count > MaxTrackedSeqs)
-                {
-                    recentReliableSeqs.Remove(reliableSeqOrder.Dequeue());
-                }
-                return true;
-            }
+            /// <summary>标记已接收序号。仅当近期接收历史已有该序号时返回 false。</summary>
+            public bool TryMarkReliableSeq(int seq) => reliableSequences.TryMark(seq);
 
             public ServerConnection(int connectionId, string address, INetworkMessageCodec codec, int maxFrameSize)
             {

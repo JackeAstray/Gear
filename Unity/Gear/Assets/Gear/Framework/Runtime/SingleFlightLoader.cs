@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 
@@ -90,13 +90,19 @@ namespace Gear.Framework.Runtime
         /// </summary>
         public void CancelAll()
         {
+            UniTaskCompletionSource<T>[] canceled;
             lock (gate)
             {
-                foreach (var kvp in inflight)
-                {
-                    kvp.Value.TrySetCanceled();
-                }
+                if (inflight.Count == 0) return;
+                canceled = new UniTaskCompletionSource<T>[inflight.Count];
+                inflight.Values.CopyTo(canceled, 0);
                 inflight.Clear();
+            }
+
+            // Completion can synchronously run continuations that start a new load.
+            foreach (var source in canceled)
+            {
+                source.TrySetCanceled();
             }
         }
     }

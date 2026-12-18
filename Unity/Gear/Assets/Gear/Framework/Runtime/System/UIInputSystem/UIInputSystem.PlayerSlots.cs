@@ -112,7 +112,7 @@ namespace Gear.Framework.Runtime.UIInput
                     {
                         // 旧版本把含会话序号的键（product#dup1）落盘了：这个键下次启动可能指到
                         // 另一台同型号手柄，必须丢弃，否则槽位会错位。
-                        if (entry.deviceKey.LastIndexOf("#dup", StringComparison.Ordinal) >= 0)
+                        if (UIInputDeviceRegistry.IsSessionDuplicateKey(entry.deviceKey))
                         {
                             Log.Warning("UIInputSystem: 丢弃旧版不稳定的玩家槽位键 {0}（同型号无 serial 手柄无法跨会话识别）",
                                 entry.deviceKey);

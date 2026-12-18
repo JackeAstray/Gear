@@ -113,7 +113,7 @@ namespace Gear.Framework.Runtime.Sound
             {
                 // 与 PlaySwitch 共用版本号：并发 PlayMusic/PlaySwitch 时最新调用优先，旧链 await 恢复后退出
                 int version = ++musicSwitchVersion;
-                currentMusicIndex = index;
+                CancelMusicFade(restoreVolume: true);
                 AudioClip audioClip = await GetAudioClipAsync(soundConfig.Path, soundConfig.Name);
                 if (!IsInited || version != musicSwitchVersion) return; // Clear 或更新的 PlayMusic/PlaySwitch
                 if (audioClip != null)
@@ -126,6 +126,7 @@ namespace Gear.Framework.Runtime.Sound
                     source.loop = true;
                     source.mute = GameOption.CurrentOption.musicMuted;
                     source.Play();
+                    currentMusicIndex = index;
                 }
             }
         }
@@ -158,7 +159,7 @@ namespace Gear.Framework.Runtime.Sound
         }
 
         /// <summary>
-        /// 音乐切换-带渐入渐出效果（优化版：新曲加载与淡出并行，减少等待时间）
+        /// 新曲加载成功后，淡出当前曲目并淡入新曲。
         /// </summary>
         /// <param name="index"></param>
         // 音乐切换版本号：最新调用优先，旧链在每次 await 恢复后校验版本并退出，
@@ -172,13 +173,16 @@ namespace Gear.Framework.Runtime.Sound
                 return;
 
             int version = ++musicSwitchVersion;
-
-            // 启动淡出（不等待），同时并行加载新曲目
-            var fadeOutTask = FadeOut();
             AudioClip newClip = await GetAudioClipAsync(soundConfig.Path, soundConfig.Name);
             if (!IsInited || version != musicSwitchVersion) return; // Clear 或更新的 PlaySwitch
+            if (newClip == null)
+            {
+                CancelMusicFade(restoreVolume: true);
+                return;
+            }
 
-            // 等待淡出完成
+            // 只有确认新曲可用后才淡出，避免缺失资源让当前曲目静音。
+            var fadeOutTask = FadeOut();
             await fadeOutTask;
             if (!IsInited || version != musicSwitchVersion) return;
 
@@ -214,6 +218,16 @@ namespace Gear.Framework.Runtime.Sound
             fadeState = FadeState.FadingIn;
             fadeTcs = new UniTaskCompletionSource<bool>();
             return fadeTcs.Task;
+        }
+
+        private void CancelMusicFade(bool restoreVolume)
+        {
+            var pending = fadeTcs;
+            fadeTcs = null;
+            fadeState = FadeState.None;
+            if (restoreVolume && source != null && source.isPlaying)
+                source.volume = GameOption.CurrentOption.musicVolume;
+            pending?.TrySetResult(false);
         }
 
         /// <summary>

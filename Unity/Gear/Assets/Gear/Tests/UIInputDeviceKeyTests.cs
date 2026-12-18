@@ -88,5 +88,44 @@ namespace Gear.Tests
             Assert.IsNull(UIInputDeviceRegistry.GetPersistentDeviceKey(second),
                 "带 #dupN 的键只在本会话唯一，不能落盘（否则重启后可能指到另一台手柄）");
         }
+
+        [Test]
+        public void DuplicateKeyFilter_OnlyRejectsNumericTerminalSuffix()
+        {
+            Assert.IsTrue(UIInputDeviceRegistry.IsSessionDuplicateKey("Wheel#dup7"));
+            Assert.IsFalse(UIInputDeviceRegistry.IsSessionDuplicateKey("Wheel#dupUnit"));
+            Assert.IsFalse(UIInputDeviceRegistry.IsSessionDuplicateKey("Wheel#dup"));
+            Assert.IsFalse(UIInputDeviceRegistry.IsSessionDuplicateKey("Wheel#dup7-extra"));
+        }
+
+        [Test]
+        public void PersistentSlot_RemainsAssignedAfterDeviceRemovalAndReAdd()
+        {
+            var pad = AddGamepad();
+            var input = new UIInputSystem();
+            var restoredInput = new UIInputSystem();
+            try
+            {
+                input.AssignPlayerSlot(pad, 2);
+                Assert.AreEqual(2, input.GetAssignedPlayerSlot(pad));
+                string persistentKey = UIInputDeviceRegistry.GetPersistentDeviceKey(pad);
+                Assert.IsNotNull(persistentKey);
+
+                InputSystem.RemoveDevice(pad);
+                UIInputDeviceRegistry.Invalidate(pad);
+                InputSystem.AddDevice(pad);
+                UIInputDeviceRegistry.Invalidate(pad);
+
+                Assert.AreEqual(2, restoredInput.GetAssignedPlayerSlot(pad),
+                    "A newly created input system should reload the persistent slot after device reconnection");
+            }
+            finally
+            {
+                input.ClearPlayerSlotAssignments();
+                restoredInput.ClearPlayerSlotAssignments();
+            }
+        }
+
+
     }
 }

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography;
+using Newtonsoft.Json.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
@@ -216,44 +216,40 @@ namespace Gear.EditorTools.Addressables
 
             // 远程 catalog 优先在远程输出目录查找，其次构建输出目录（兼容旧布局）
             string catalogFile = FindCatalogFile(remoteCatalogFolder) ?? FindCatalogFile(buildFolder);
-            string catalogHash = catalogFile != null ? Md5File(catalogFile) : "";
+            var files = AddressablesCdnUploader.CollectUploadFiles(buildFolder, remoteCatalogFolder);
+            if (!AddressablesCdnUploader.TryPlanUpload(files, string.Empty, out var artifacts, out string error))
+                throw new InvalidOperationException(error);
 
-            var bundleFiles = new List<FileInfo>();
-            if (!string.IsNullOrEmpty(buildFolder) && Directory.Exists(buildFolder))
+            var hashes = new JObject();
+            var bundles = new JArray();
+            foreach (var artifact in artifacts)
             {
-                foreach (var f in Directory.GetFiles(buildFolder, "*.bundle", SearchOption.AllDirectories))
-                    bundleFiles.Add(new FileInfo(f));
-            }
-            // 远程分组 bundle 输出到 Remote.BuildPath（ServerData/{platform}），一并纳入部署清单
-            if (!string.IsNullOrEmpty(remoteCatalogFolder) && Directory.Exists(remoteCatalogFolder))
-            {
-                foreach (var f in Directory.GetFiles(remoteCatalogFolder, "*.bundle", SearchOption.AllDirectories))
-                    bundleFiles.Add(new FileInfo(f));
+                hashes.Add(artifact.Key, artifact.Value.Hash);
+                if (artifact.Key.EndsWith(".bundle", StringComparison.OrdinalIgnoreCase))
+                {
+                    bundles.Add(new JObject
+                    {
+                        ["name"] = artifact.Key,
+                        ["md5"] = artifact.Value.Hash,
+                        ["size"] = new FileInfo(artifact.Value.Path).Length,
+                    });
+                }
             }
 
-            var sb = new StringBuilder();
-            sb.AppendLine("{");
-            sb.AppendLine($"  \"version\": \"{PlayerSettings.bundleVersion}\",");
-            sb.AppendLine($"  \"platform\": \"{target}\",");
-            sb.AppendLine($"  \"buildTime\": \"{System.DateTime.Now:yyyy-MM-ddTHH:mm:ss}\",");
-            sb.AppendLine($"  \"catalogHash\": \"{catalogHash}\",");
-            sb.AppendLine($"  \"catalogFile\": \"{Escape(catalogFile)}\",");
-            sb.AppendLine($"  \"remoteCatalogFolder\": \"{Escape(remoteCatalogFolder)}\",");
-            sb.AppendLine($"  \"remoteUploadFolder\": \"{Escape(buildFolder)}\",");
-            sb.AppendLine($"  \"bundleCount\": {bundleFiles.Count},");
-            sb.AppendLine("  \"bundles\": [");
-            for (int i = 0; i < bundleFiles.Count; i++)
+            var manifest = new JObject
             {
-                var f = bundleFiles[i];
-                sb.Append("    { \"name\": \"").Append(f.Name)
-                  .Append("\", \"md5\": \"").Append(Md5File(f.FullName))
-                  .Append("\", \"size\": ").Append(f.Length).Append(" }");
-                sb.AppendLine(i < bundleFiles.Count - 1 ? "," : "");
-            }
-            sb.AppendLine("  ]");
-            sb.AppendLine("}");
-
-            File.WriteAllText(Path.Combine(dir, VersionFileName), sb.ToString(), Encoding.UTF8);
+                ["version"] = PlayerSettings.bundleVersion,
+                ["platform"] = target.ToString(),
+                ["buildTime"] = $"{DateTime.Now:yyyy-MM-ddTHH:mm:ss}",
+                ["catalogHash"] = catalogFile == null ? "" : artifacts[Path.GetFileName(catalogFile)].Hash,
+                ["catalogFile"] = Escape(catalogFile),
+                ["remoteCatalogFolder"] = Escape(remoteCatalogFolder),
+                ["remoteUploadFolder"] = Escape(buildFolder),
+                ["bundleCount"] = bundles.Count,
+                ["bundles"] = bundles,
+                ["uploadArtifacts"] = hashes,
+            };
+            File.WriteAllText(Path.Combine(dir, VersionFileName), manifest.ToString(), Encoding.UTF8);
         }
 
         /// <summary>
@@ -376,15 +372,6 @@ namespace Gear.EditorTools.Addressables
             return Path.Combine(Directory.GetCurrentDirectory(), "ServerData", target.ToString()).Replace('\\', '/');
         }
 
-        private static string Md5File(string path)
-        {
-            using var md5 = MD5.Create();
-            using var fs = File.OpenRead(path);
-            var hash = md5.ComputeHash(fs);
-            var sb = new StringBuilder(hash.Length * 2);
-            foreach (var b in hash) sb.Append(b.ToString("x2"));
-            return sb.ToString();
-        }
 
         private static string Escape(string s) => s?.Replace("\\", "/") ?? "";
     }

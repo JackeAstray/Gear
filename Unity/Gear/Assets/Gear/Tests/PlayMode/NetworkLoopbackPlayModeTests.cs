@@ -76,6 +76,83 @@ namespace Gear.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Rpc_RoundTrip_OverRawTcpLoopback() => VerifyTransportRpc(NetworkTransportType.RawTcp);
+
+        [UnityTest]
+        public IEnumerator Rpc_RoundTrip_OverKcpLoopback() => VerifyTransportRpc(NetworkTransportType.Kcp);
+
+        [UnityTest]
+        public IEnumerator Rpc_RoundTrip_OverWebSocketLoopback() => VerifyTransportRpc(NetworkTransportType.WebSocket);
+
+        private static IEnumerator VerifyTransportRpc(NetworkTransportType transport)
+        {
+            int loopbackPort;
+            if (transport == NetworkTransportType.Kcp)
+            {
+                using var socket = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+                loopbackPort = ((System.Net.IPEndPoint)socket.Client.LocalEndPoint).Port;
+            }
+            else
+            {
+                var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+                listener.Start();
+                try { loopbackPort = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port; }
+                finally { listener.Stop(); }
+            }
+
+            // RawTcp is a byte stream and needs explicit framing on both peers.
+            var codec = transport == NetworkTransportType.RawTcp
+                ? NetworkCodecType.LengthPrefixedWithId
+                : NetworkCodecType.MessageId;
+            var endpoint = new NetworkServer(new NetworkServerConfig
+            {
+                transport = transport,
+                port = loopbackPort,
+                codec = codec,
+            });
+            NetworkClient peer = null;
+            try
+            {
+                Assert.IsTrue(endpoint.Start(), $"{transport} loopback server failed to start");
+                endpoint.RegisterRequestHandler(10, (_, payload) => new[] { payload[0], (byte)2 });
+                peer = new NetworkClient(new NetworkClientConfig
+                {
+                    transport = transport,
+                    host = "127.0.0.1",
+                    port = loopbackPort,
+                    codec = codec,
+                    autoReconnect = false,
+                    connectTimeout = 5f,
+                });
+                peer.Connect();
+                float deadline = UnityEngine.Time.realtimeSinceStartup + 5f;
+                while (!peer.IsConnected && UnityEngine.Time.realtimeSinceStartup < deadline)
+                {
+                    endpoint.Tick();
+                    peer.Tick();
+                    yield return null;
+                }
+                Assert.IsTrue(peer.IsConnected, $"{transport} loopback connection timed out");
+
+                var reply = peer.RequestAsync(10, new byte[] { 1 }, TimeSpan.FromSeconds(3));
+                deadline = UnityEngine.Time.realtimeSinceStartup + 5f;
+                while (!reply.GetAwaiter().IsCompleted && UnityEngine.Time.realtimeSinceStartup < deadline)
+                {
+                    endpoint.Tick();
+                    peer.Tick();
+                    yield return null;
+                }
+                Assert.IsTrue(reply.GetAwaiter().IsCompleted, $"{transport} RPC did not complete");
+                CollectionAssert.AreEqual(new byte[] { 1, 2 }, reply.GetAwaiter().GetResult());
+            }
+            finally
+            {
+                peer?.Close();
+                endpoint.Stop();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Client_ThrowingOnErrorSubscriber_DoesNotInterruptConnectionTimeout()
         {
             var timedClient = new NetworkClient(new NetworkClientConfig

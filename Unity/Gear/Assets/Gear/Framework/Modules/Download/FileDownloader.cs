@@ -11,7 +11,7 @@ namespace Gear.Framework.Modules.Download
     /// <summary>
     /// Unity 文件下载器，负责调度并下载一组 URL 到本地。
     /// </summary>
-    public class FileDownloader : IDownloader
+    public partial class FileDownloader : IDownloader
     {
         public FileDownloader() { }
 
@@ -237,7 +237,10 @@ namespace Gear.Framework.Modules.Download
             float lastProgress = -1f;
             int lastRemaining = int.MaxValue;
 
-            while (Downloading && !(DidError && !ContinueAfterFailure))
+            // 错误订阅回调会先设置 DidError，随后 DispatchCompletion 负责递减计数并取消在途执行器。
+            // 不能仅因 DidError 提前返回，否则调用方会在 downloading 仍为 true 时观察到失败，
+            // 同时剩余任务计数与资源清理尚未收敛。
+            while (Downloading)
             {
                 if (paused)
                 {
@@ -456,107 +459,6 @@ namespace Gear.Framework.Modules.Download
                 _ = DispatchCompletion(idf);
             };
             return ReturnFalseAsync();
-        }
-
-        internal async UniTask DispatchCompletion()
-        {
-            bool invokeSuccess = false;
-            await Locker.LockAsync(async () =>
-            {
-                if (!Downloading)
-                {
-                    return;
-                }
-
-                // 该 URI 未启动下载（Download 返回 null），视为已处理
-                numFilesRemaining = Math.Max(0, numFilesRemaining - 1);
-                // pendingUris 数组永不收缩，必须用 offset 判断是否还有待分发任务
-                if (pendingOffset < pendingUris.Length)
-                {
-                    await Dispatch();
-                    // Dispatch 可能因尾部全是取消标记/执行器耗尽而直接返回 false，
-                    // 此时若所有在途请求也已结束，必须补一次完成判定，
-                    // 否则 OnDownloadsSuccess 永不触发、Download() 拖到超时强杀。
-                    if (pendingOffset >= pendingUris.Length && NumThreads == 0)
-                    {
-                        invokeSuccess = true;
-                        endTime = Environment.TickCount;
-                        downloading = false;
-                    }
-                }
-                else if (NumThreads == 0)
-                {
-                    invokeSuccess = true;
-                    endTime = Environment.TickCount;
-                    downloading = false;
-                }
-            });
-
-            // 用户回调移出锁外：避免锁内执行用户代码导致的重入死锁（SemaphoreSlim 非可重入）
-            if (invokeSuccess)
-            {
-                OnDownloadsSuccess?.Invoke();
-            }
-        }
-
-        internal async UniTask DispatchCompletion(IDownloadExecutor idf)
-        {
-            bool invokeSuccess = false;
-            await Locker.LockAsync(async () =>
-            {
-                if (!Downloading)
-                {
-                    idf.Cancel();
-                    return;
-                }
-
-                if (idf.IsCanceled) return;
-
-                if (idf.DidError)
-                {
-                    didError = true;
-                    numFilesRemaining = Math.Max(0, numFilesRemaining - 1);
-                    if (ContinueAfterFailure && pendingOffset < pendingUris.Length)
-                    {
-                        _ = Dispatch();
-                    }
-                    else if (ContinueAfterFailure && NumThreads == 0)
-                    {
-                        invokeSuccess = true;
-                        endTime = Environment.TickCount;
-                        downloading = false;
-                    }
-                    else
-                    {
-                        await Cancel();
-                    }
-                }
-                else
-                {
-                    if (!idf.CompletedMultipartDownload && idf.MultipartDownload)
-                    {
-                        _ = Dispatch(idf);
-                        return;
-                    }
-                    numFilesRemaining = Math.Max(0, numFilesRemaining - 1);
-                    if (pendingOffset < pendingUris.Length)
-                    {
-                        _ = Dispatch();
-                    }
-                    else if (NumThreads == 0)
-                    {
-                        invokeSuccess = true;
-                        endTime = Environment.TickCount;
-                        downloading = false;
-                    }
-                }
-            });
-
-            // 用户回调移出锁外（同上：避免锁内执行用户代码）
-            if (invokeSuccess)
-            {
-                OnDownloadsSuccess?.Invoke();
-            }
         }
 
         /// <summary>

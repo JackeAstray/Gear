@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using Gear.Framework.Runtime;
 using UnityEngine;
 
@@ -71,6 +71,16 @@ namespace Gear.Tests
                 "写入的音量应能跨 LoadOptions 读回（存档未被跳过）");
             Assert.AreEqual(0.42f, AudioListener.volume, 0.0001f,
                 "读档后主音量应再次应用到 AudioListener");
+        }
+
+        [Test]
+        public void ApplyOption_ThenReload_PersistsKnownFieldInJson()
+        {
+#pragma warning disable CS0618
+            GameOption.ApplyOption("masterVolume", 0.37f);
+#pragma warning restore CS0618
+            GameOption.LoadOptions(forceReload: true);
+            Assert.AreEqual(0.37f, GameOption.CurrentOption.masterVolume, 0.0001f);
         }
 
         [Test]

@@ -350,7 +350,7 @@ namespace Gear.Framework.Runtime
                     Log.Warning("ApplyOption 未知字段: {0}", key);
                 }
 
-                // 持久化：使用按字段类型转换后的值（而非 value 的运行时类型）。
+                // 已知字段写入 LoadOptions 使用的 JSON，并保留旧单字段键兼容。
                 // 修复：枚举字段传 int 时若按 int 持久化，GetOption 的枚举分支按字符串读取会失败，
                 // 表现为“设置生效但不持久”；bool 字段传字符串同理。
                 if (converted != null)
@@ -360,6 +360,7 @@ namespace Gear.Framework.Runtime
                     else if (converted is float f) SetOption(key, f);
                     else if (converted is string s) SetOption(key, s);
                     else if (converted is Enum e) SetOption(key, e);
+                    if (field != null) SaveOptions();
                 }
                 else
                 {

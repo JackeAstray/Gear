@@ -180,6 +180,7 @@ namespace Gear.Framework.Modules
                                 OnError?.Invoke(ev.connectionId, string.Format("连接数已达上限 {0}，拒绝接入", MaxConnections));
                                 break;
                             }
+                            conn.LastReceiveTime = Time.realtimeSinceStartup;
                             connections[ev.connectionId] = conn;
                             conn.StartReceive();
                             OnConnected?.Invoke(ev.connectionId, ev.message);
@@ -347,8 +348,7 @@ namespace Gear.Framework.Modules
             Id = id;
             this.socket = socket;
             this.chunkSize = chunkSize;
-            // 与 NetworkServer.ServerConnection 同理：默认 0 会让空闲超时把新连接当成"已空闲整个进程时长"。
-            LastReceiveTime = Time.realtimeSinceStartup;
+            // 连接对象由后台 Accept 线程创建。Unity 时间戳由主线程 TickRefresh 在登记前初始化。
             try { Address = socket.Client.RemoteEndPoint?.ToString() ?? string.Empty; } catch { Address = string.Empty; }
         }
 

@@ -1,7 +1,5 @@
 using Gear.Common;
 using Cysharp.Threading.Tasks;
-using System;
-using System.Collections.Generic;
 
 namespace Gear.Framework.Runtime.UI
 {
@@ -19,47 +17,7 @@ namespace Gear.Framework.Runtime.UI
     /// </summary>
     public static partial class UIRouter
     {
-        /// <summary>等待结果的槽（非泛型接口，便于按窗口 Id 存放）。</summary>
-        private interface IWindowResultSlot
-        {
-            void Complete(object value);
-            void Cancel(string reason);
-        }
-
-        private sealed class WindowResultSlot<TResult> : IWindowResultSlot
-        {
-            private readonly UniTaskCompletionSource<WindowResult<TResult>> source =
-                new UniTaskCompletionSource<WindowResult<TResult>>();
-
-            public UniTask<WindowResult<TResult>> Task => source.Task;
-
-            public void Complete(object value)
-            {
-                if (value is TResult typed)
-                {
-                    source.TrySetResult(new WindowResult<TResult>(typed));
-                }
-                else
-                {
-                    Log.Warning("[UIRouter] 窗口回传的结果类型不符：期望 {0}，实际 {1}，按取消处理",
-                        typeof(TResult).Name, value?.GetType().Name ?? "null");
-                    source.TrySetResult(WindowResult<TResult>.None);
-                }
-            }
-
-            public void Cancel(string reason)
-            {
-                if (!string.IsNullOrEmpty(reason))
-                {
-                    Log.Debug("[UIRouter] 窗口结果取消：{0}", reason);
-                }
-                source.TrySetResult(WindowResult<TResult>.None);
-            }
-        }
-
-        /// <summary>窗口 Id → 等待槽。同一窗口同时只允许一个等待者（UI 语义上也不该有两个）。</summary>
-        private static readonly Dictionary<string, IWindowResultSlot> pendingResults =
-            new Dictionary<string, IWindowResultSlot>(StringComparer.Ordinal);
+        private static readonly WindowResultCoordinator pendingResults = new WindowResultCoordinator();
 
         /// <summary>
         /// 打开窗口并等待它回传结果（无参数版本）。
@@ -84,14 +42,11 @@ namespace Gear.Framework.Runtime.UI
         {
             string windowId = UIWindowCatalog.GetId(typeof(TWindow));
 
-            if (pendingResults.ContainsKey(windowId))
+            if (!pendingResults.TryRegister<TResult>(windowId, out var slot))
             {
                 Log.Warning("[UIRouter] {0} 已有等待中的结果请求，忽略本次", windowId);
                 return WindowResult<TResult>.None;
             }
-
-            var slot = new WindowResultSlot<TResult>();
-            pendingResults[windowId] = slot;
 
             try
             {
@@ -106,7 +61,7 @@ namespace Gear.Framework.Runtime.UI
             }
             finally
             {
-                pendingResults.Remove(windowId);
+                pendingResults.Release(windowId, slot);
             }
         }
 
@@ -146,48 +101,47 @@ namespace Gear.Framework.Runtime.UI
 
         /// <summary>
         /// 关闭指定窗口并回传结果（按窗口 Id）。
+        /// 关闭抛异常时，将等待结果置为取消，并向关闭调用方传播原异常。
         /// </summary>
         public static bool CloseWindowWithResult<TResult>(string windowId, TResult result)
         {
             if (string.IsNullOrEmpty(windowId)) return false;
 
-            // 先回传再关闭：关闭会触发 OnCloseSubject，若不先置结果会被当成"取消"
-            CompletePendingResult(windowId, result);
+            var slot = pendingResults.Detach(windowId);
 
-            if (!Modules.TryGet(out UISystem ui) || ui == null || !ui.IsInited) return false;
+            if (!Modules.TryGet(out UISystem ui) || ui == null || !ui.IsInited)
+            {
+                slot?.Complete(result);
+                return false;
+            }
 
             bool wasOpen = ui.IsOpen(windowId);
             stack.Remove(windowId);
-            ui.CloseWindow(windowId);
+            try
+            {
+                ui.CloseWindow(windowId);
+            }
+            catch
+            {
+                slot?.Cancel("窗口关闭失败");
+                throw;
+            }
+            slot?.Complete(result);
             return wasOpen;
         }
 
-        /// <summary>把结果交给等待槽（没有等待者时说明窗口不是用路由打开的，只记调试日志）。</summary>
-        private static void CompletePendingResult(string windowId, object value)
+        internal static void NotifyDestroyed(string windowId)
         {
-            if (windowId == null) return;
-            if (pendingResults.TryGetValue(windowId, out var slot))
-            {
-                slot.Complete(value);
-            }
-            else
-            {
-                Log.Debug("[UIRouter] {0} 回传结果但没有等待者（可能不是通过 PushForResultAsync 打开的）", windowId);
-            }
+            if (string.IsNullOrEmpty(windowId)) return;
+            stack.Remove(windowId);
+            NotifyClosed(windowId);
+            CancelPendingResult(windowId, "窗口被销毁");
         }
 
-        /// <summary>
-        /// 窗口被关闭时同步：有等待中的结果请求就按"取消"处理，避免调用方永远挂在 await 上。
-        /// 由主文件里的 OnCloseSubject 订阅调用。
-        /// </summary>
         private static void CancelPendingResult(string windowId, string reason)
         {
             if (string.IsNullOrEmpty(windowId)) return;
-            if (pendingResults.TryGetValue(windowId, out var slot))
-            {
-                slot.Cancel(reason);
-                pendingResults.Remove(windowId);
-            }
+            pendingResults.Detach(windowId)?.Cancel(reason);
         }
     }
 }

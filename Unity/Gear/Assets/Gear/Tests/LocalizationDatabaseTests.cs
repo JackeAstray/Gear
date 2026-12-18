@@ -78,6 +78,10 @@ namespace Gear.Tests
             Assert.AreEqual("one", LocalizationFormatter.PluralCategory("ru-RU", 21));
             Assert.AreEqual("few", LocalizationFormatter.PluralCategory("ru-RU", 22));
             Assert.AreEqual("many", LocalizationFormatter.PluralCategory("ru-RU", 25));
+            Assert.AreEqual("one", LocalizationFormatter.PluralCategory("ru-RU", -1));
+            Assert.AreEqual("few", LocalizationFormatter.PluralCategory("ru-RU", -2));
+            Assert.AreEqual("many", LocalizationFormatter.PluralCategory("ru-RU", -5));
+            Assert.AreEqual("many", LocalizationFormatter.PluralCategory("ru-RU", int.MinValue));
             Assert.AreEqual("other", LocalizationFormatter.PluralCategory("zh-CN", 1));
         }
 

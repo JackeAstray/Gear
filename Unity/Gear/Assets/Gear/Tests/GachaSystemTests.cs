@@ -135,6 +135,29 @@ namespace Gear.Tests
             Assert.IsTrue(restored.IsGuaranteedUp5Star);
         }
 
+        [Test]
+        public void ResetPityState_ClearsMemoryAndRestartsProgressOnNextPull()
+        {
+            system.ApplyServerResult(Item(5), isUp: false);
+            system.ApplyServerResult(Item(4), isUp: false);
+            system.ApplyServerResult(Item(3), isUp: true);
+            system.ResetPityState();
+
+            Assert.IsFalse(PlayerPrefs.HasKey(PityKey));
+            Assert.AreEqual(0, system.Pity5Star);
+            Assert.AreEqual(0, system.Pity4Star);
+            Assert.AreEqual(0, system.Last5StarPullCount);
+            Assert.IsFalse(system.IsGuaranteedUp5Star);
+            Assert.IsFalse(system.IsGuaranteedUp4Star);
+            Assert.IsFalse(system.IsLastPullUp);
+
+            system.ApplyServerResult(Item(3));
+            var restored = new GachaSystem();
+            restored.LoadPityState();
+            Assert.AreEqual(1, restored.Pity5Star);
+            Assert.AreEqual(1, restored.Pity4Star);
+        }
+
         // ===== 卡池为空时保底状态机回归（修复：空池出货不得消耗保底计数）=====
 
         [Test]

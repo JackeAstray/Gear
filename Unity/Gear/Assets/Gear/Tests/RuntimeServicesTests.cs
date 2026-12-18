@@ -1,6 +1,7 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Gear.Base;
+using Gear.Framework.Runtime;
 using System;
 using System.Collections.Generic;
 
@@ -28,6 +29,32 @@ namespace Gear.Tests
             ResolutionBridge.Reset();
             PerformanceStatsBridge.Reset();
             ErrorReportingBridge.Reset();
+        }
+
+        [Test]
+        public void SingleFlightCancelAll_PreservesLoadsStartedByCanceledWaiter()
+        {
+            var loader = new SingleFlightLoader<int>();
+            var original = new UniTaskCompletionSource<int>();
+            var replacement = new UniTaskCompletionSource<int>();
+            var owner = loader.RunAsync("asset", () => original.Task);
+            var waiter = loader.RunAsync("asset", () => throw new InvalidOperationException());
+            var retry = RestartAfterCancellation();
+
+            Assert.DoesNotThrow(loader.CancelAll);
+            Assert.IsTrue(loader.IsInflight("asset"));
+            original.TrySetResult(1);
+            Assert.AreEqual(1, owner.GetAwaiter().GetResult());
+            Assert.IsTrue(loader.IsInflight("asset"));
+            replacement.TrySetResult(2);
+            Assert.AreEqual(2, retry.GetAwaiter().GetResult());
+            Assert.AreEqual(0, loader.InflightCount);
+
+            async UniTask<int> RestartAfterCancellation()
+            {
+                await waiter;
+                return await loader.RunAsync("asset", () => replacement.Task);
+            }
         }
 
         [Test]
