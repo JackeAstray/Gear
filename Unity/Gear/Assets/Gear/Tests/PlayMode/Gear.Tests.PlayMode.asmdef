@@ -3,6 +3,7 @@
     "rootNamespace": "Gear.Tests.PlayMode",
     "references": [
         "Gear.Base",
+        "Gear.Common",
         "Gear.Framework.Runtime",
         "Gear.Framework.Modules",
         "Gear.Utilities",

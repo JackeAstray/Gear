@@ -241,6 +241,18 @@ namespace Gear.Tests
             Assert.IsTrue(PlayerPrefs.HasKey("GearLocal_v2_W"));
         }
 
+        [Test]
+        public void LegacyMarkerFile_IsMigratedAndRemoved()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(LegacyMarkerPath));
+            File.WriteAllText(LegacyMarkerPath, "legacy");
+            Configure("2025-09-20", "2025-09-25");
+            Enforce();
+            Assert.IsFalse(manager.IsBlocked);
+            Assert.IsFalse(File.Exists(LegacyMarkerPath));
+            Assert.IsTrue(File.Exists(MarkerPath));
+        }
+
         private void Configure(string start, string end)
         {
             manager.enableDateRestriction = true;

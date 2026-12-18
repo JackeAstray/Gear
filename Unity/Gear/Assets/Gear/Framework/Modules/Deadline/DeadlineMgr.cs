@@ -347,8 +347,8 @@ namespace Gear.Framework.Modules
         }
 
         /// <summary>
-        /// 用户可见提示：运行时不销毁场景，只显示不可操作的提示。
-        /// 编辑器显示具体原因；客户端只显示中性失败文案。
+        /// 用户可见提示：各平台运行时都不销毁场景，只显示不可操作的提示层。
+        /// 编辑器额外把具体原因写入日志；EditMode 下不创建运行层。
         /// </summary>
         private void ShowViolationNotice(string windowText, DeadlineBlockReason reason)
         {
@@ -360,16 +360,17 @@ namespace Gear.Framework.Modules
                 DeadlineBlockReason.StorageAnomaly => "本地授权记录不完整或被修改。",
                 _ => "授权检查未通过。",
             };
-            if (Application.isPlaying)
-                UnityEditor.EditorUtility.DisplayDialog("DeadlineMgr", detail + " 已显示锁定提示，场景未销毁。", "确定");
-            else
-                Log.Warning("DeadlineMgr: {0}", detail);
-#else
+            Log.Warning("DeadlineMgr: {0}", detail);
+            if (!Application.isPlaying) return;
+#endif
             const string playerMessage = "程序启动失败，请联系供应商。";
 
             try
             {
-                if (GameObject.Find("[SystemNotice]") != null) return;
+                var existingNotices = UnityEngine.Object.FindObjectsByType<Canvas>(
+                    FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                for (int i = 0; i < existingNotices.Length; i++)
+                    if (existingNotices[i] != null && existingNotices[i].name == "[SystemNotice]") return;
                 var notice = new GameObject("[SystemNotice]");
                 UnityEngine.Object.DontDestroyOnLoad(notice);
                 var canvas = notice.AddComponent<Canvas>();
@@ -414,7 +415,6 @@ namespace Gear.Framework.Modules
             {
                 Log.Debug("DeadlineMgr: 创建违规提示 UI 失败: {0}", ex.Message);
             }
-#endif
         }
     }
 }
