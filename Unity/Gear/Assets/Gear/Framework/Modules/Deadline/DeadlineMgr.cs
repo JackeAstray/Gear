@@ -47,6 +47,14 @@ namespace Gear.Framework.Modules
         public bool IsBlocked { get; private set; }
         public DeadlineBlockReason BlockReason { get; private set; } = DeadlineBlockReason.None;
 
+        [Tooltip("是否按固定 UTC 偏移计算授权日期（开启后修改系统时区不会改变日期边界）")]
+        public bool useFixedUtcOffset = false;
+        [Tooltip("固定 UTC 偏移分钟数，例如 UTC+8 为 480")]
+        public int utcOffsetMinutes = 480;
+
+        /// <summary>UTC 时间来源；为 null 时使用本机时间。宿主可注入经服务端校验的时间。</summary>
+        public static IDeadlineTimeSource TimeSource { get; set; }
+
         // 本地存储 key（v2：记录里带上「授权窗口」，窗口变化视为重新发授权而不是篡改）。
         // 命名刻意中性：客户翻注册表 / LocalLow 时看不出「截止日期」这套机制。
         private const string prefKey_Window = "GearLocal_v2_W";
@@ -94,11 +102,12 @@ namespace Gear.Framework.Modules
                 return;
             }
 
-            DateTime nowUtc = DateTime.UtcNow;
+            DateTime nowUtc = GetUtcNow();
+            TimeSpan utcOffset = ResolveUtcOffset(nowUtc);
             if (!TryPrepareWindowState(window, nowUtc, out bool hasHighWater, out DateTime highWaterUtc))
                 return;
 
-            DeadlineEvaluation evaluation = DeadlineEvaluator.Evaluate(window, nowUtc, hasHighWater, highWaterUtc);
+            DeadlineEvaluation evaluation = DeadlineEvaluator.Evaluate(window, nowUtc, hasHighWater, highWaterUtc, utcOffset);
             currentDate = evaluation.EffectiveLocalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
             if (!evaluation.Allowed)
@@ -116,6 +125,27 @@ namespace Gear.Framework.Modules
             }
             IsBlocked = false;
             BlockReason = DeadlineBlockReason.None;
+        }
+
+        private static DateTime GetUtcNow()
+        {
+            try
+            {
+                DateTime value = (TimeSource ?? LocalDeadlineTimeSource.Instance).GetUtcNow();
+                if (value.Kind == DateTimeKind.Local) return value.ToUniversalTime();
+                return DateTime.SpecifyKind(value, DateTimeKind.Utc);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("DeadlineMgr: 时间源异常，回退本机 UTC。{0}", ex.Message);
+                return DateTime.UtcNow;
+            }
+        }
+
+        private TimeSpan ResolveUtcOffset(DateTime nowUtc)
+        {
+            if (useFixedUtcOffset) return TimeSpan.FromMinutes(Mathf.Clamp(utcOffsetMinutes, -840, 840));
+            return TimeZoneInfo.Local.GetUtcOffset(DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc));
         }
 
         /// <summary>读取并准备本地状态；返回 false 表示存储记录异常，调用方已进入锁定状态。</summary>

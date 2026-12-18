@@ -11,6 +11,12 @@ namespace Gear.Tests
 {
     public sealed class DeadlineMgrStorageTests
     {
+        private sealed class FixedClock : IDeadlineTimeSource
+        {
+            public DateTime UtcNow { get; set; }
+            public DateTime GetUtcNow() => UtcNow;
+        }
+
         private static readonly string[] PrefKeys =
         {
             "GearLocal_v2_W", "GearLocal_v2_T", "GearLocal_v2_H",
@@ -20,10 +26,13 @@ namespace Gear.Tests
             Path.Combine(Application.persistentDataPath, "GearData", "state.dat");
         private static readonly string LegacyMarkerPath =
             Path.Combine(Application.persistentDataPath, "DeadlineMgr", "installed.marker");
+        private static readonly DateTime DefaultNow = new DateTime(2025, 9, 22, 12, 0, 0, DateTimeKind.Utc);
 
         private readonly Dictionary<string, string> backupPrefs = new Dictionary<string, string>();
         private byte[] backupMarker;
         private byte[] backupLegacyMarker;
+        private IDeadlineTimeSource savedTimeSource;
+        private FixedClock clock;
         private GameObject root;
         private GameObject probe;
         private DeadlineMgr manager;
@@ -43,15 +52,22 @@ namespace Gear.Tests
             DeleteFile(MarkerPath);
             DeleteFile(LegacyMarkerPath);
 
+            savedTimeSource = DeadlineMgr.TimeSource;
+            clock = new FixedClock { UtcNow = DefaultNow };
+            DeadlineMgr.TimeSource = clock;
+
             root = new GameObject("DeadlineMgrStorageTestRoot");
             root.SetActive(false);
             manager = root.AddComponent<DeadlineMgr>();
             probe = new GameObject("DeadlineMgrSceneProbe");
+            manager.useFixedUtcOffset = true;
+            manager.utcOffsetMinutes = 0;
         }
 
         [TearDown]
         public void TearDown()
         {
+            DeadlineMgr.TimeSource = savedTimeSource;
             if (root != null) UnityEngine.Object.DestroyImmediate(root);
             if (probe != null) UnityEngine.Object.DestroyImmediate(probe);
             foreach (string key in PrefKeys) PlayerPrefs.DeleteKey(key);
@@ -65,12 +81,11 @@ namespace Gear.Tests
         [Test]
         public void FirstRun_InsideWindow_WritesBaselineAndAllows()
         {
-            DateTime today = DateTime.Now.Date;
-            Configure(today.AddDays(-1), today.AddDays(1));
+            Configure("2025-09-20", "2025-09-25");
             Enforce();
             Assert.IsFalse(manager.IsBlocked);
             Assert.AreEqual(DeadlineBlockReason.None, manager.BlockReason);
-            Assert.AreEqual(Format(today), manager.currentDate);
+            Assert.AreEqual("2025-09-22", manager.currentDate);
             Assert.IsTrue(File.Exists(MarkerPath), "First run must create the cross-storage marker");
             Assert.IsTrue(PlayerPrefs.HasKey("GearLocal_v2_H"));
         }
@@ -78,15 +93,13 @@ namespace Gear.Tests
         [Test]
         public void RollbackInsideWindow_UsesRecordedHighWaterDate()
         {
-            DateTime today = DateTime.Now.Date;
-            DateTime start = today.AddDays(-5);
-            DateTime end = today.AddDays(10);
-            Configure(start, end);
-            DateTime future = DateTime.UtcNow.AddDays(2);
-            SaveState(future.Ticks, WindowKey(start, end));
+            Configure("2025-09-20", "2025-09-25");
+            clock.UtcNow = new DateTime(2025, 9, 20, 12, 0, 0, DateTimeKind.Utc);
+            DateTime future = new DateTime(2025, 9, 24, 12, 0, 0, DateTimeKind.Utc);
+            SaveState(future.Ticks, WindowKey("2025-09-20", "2025-09-25"));
             Enforce();
             Assert.IsFalse(manager.IsBlocked, "A clock rollback inside the window must reuse high-water time, not falsely block");
-            Assert.AreEqual(Format(EffectiveLocalDate(future)), manager.currentDate);
+            Assert.AreEqual("2025-09-24", manager.currentDate);
             Assert.AreEqual(future.Ticks.ToString(CultureInfo.InvariantCulture),
                 PlayerPrefs.GetString("GearLocal_v2_T"));
         }
@@ -94,16 +107,14 @@ namespace Gear.Tests
         [Test]
         public void HighWaterPastDeadline_ThenClockBack_StaysBlocked_AndSceneSurvives()
         {
-            DateTime today = DateTime.Now.Date;
-            DateTime start = today.AddDays(-10);
-            DateTime end = today.AddDays(2);
-            Configure(start, end);
-            DateTime future = DateTime.UtcNow.AddDays(5);
-            SaveState(future.Ticks, WindowKey(start, end));
+            Configure("2025-09-20", "2025-09-25");
+            clock.UtcNow = new DateTime(2025, 9, 20, 12, 0, 0, DateTimeKind.Utc);
+            DateTime future = new DateTime(2025, 9, 26, 12, 0, 0, DateTimeKind.Utc);
+            SaveState(future.Ticks, WindowKey("2025-09-20", "2025-09-25"));
             Enforce();
             Assert.IsTrue(manager.IsBlocked);
             Assert.AreEqual(DeadlineBlockReason.OutsideWindow, manager.BlockReason);
-            Assert.AreEqual(Format(EffectiveLocalDate(future)), manager.currentDate);
+            Assert.AreEqual("2025-09-26", manager.currentDate);
             Assert.IsTrue(probe != null, "Blocking must not purge the scene");
             Enforce();
             Assert.IsTrue(manager.IsBlocked, "Rechecking with a clock inside the window must not unlock a spent high-water record");
@@ -114,25 +125,21 @@ namespace Gear.Tests
         [Test]
         public void WindowChange_RebuildsBaselineFromCurrentTime()
         {
-            DateTime today = DateTime.Now.Date;
-            DateTime oldStart = today.AddDays(-10);
-            DateTime oldEnd = today.AddDays(10);
-            DateTime highWater = DateTime.UtcNow.AddDays(3);
-            SaveState(highWater.Ticks, WindowKey(oldStart, oldEnd));
-            Configure(today.AddDays(-1), today.AddDays(1));
+            SaveState(new DateTime(2025, 9, 25, 12, 0, 0, DateTimeKind.Utc).Ticks, "2025-09-10|2025-09-30");
+            Configure("2025-09-20", "2025-09-25");
             Enforce();
             Assert.IsFalse(manager.IsBlocked);
-            Assert.AreEqual(WindowKey(today.AddDays(-1), today.AddDays(1)), PlayerPrefs.GetString("GearLocal_v2_W"));
-            long saved = long.Parse(PlayerPrefs.GetString("GearLocal_v2_T"), CultureInfo.InvariantCulture);
-            Assert.Less(saved, highWater.Ticks, "A new authorization window rebuilds the baseline from current time");
+            Assert.AreEqual("2025-09-20|2025-09-25", PlayerPrefs.GetString("GearLocal_v2_W"));
+            Assert.AreEqual(DefaultNow.Ticks.ToString(CultureInfo.InvariantCulture), PlayerPrefs.GetString("GearLocal_v2_T"));
+            Assert.AreEqual("2025-09-22", manager.currentDate);
         }
 
         [Test]
         public void MissingRecordField_IsStorageAnomaly_AndSceneSurvives()
         {
-            DateTime today = DateTime.Now.Date;
-            Configure(today.AddDays(-1), today.AddDays(1));
+            Configure("2025-09-20", "2025-09-25");
             Enforce();
+            Assert.IsFalse(manager.IsBlocked);
             PlayerPrefs.DeleteKey("GearLocal_v2_H");
             PlayerPrefs.Save();
             Enforce();
@@ -144,9 +151,9 @@ namespace Gear.Tests
         [Test]
         public void MarkerMismatch_IsStorageAnomaly()
         {
-            DateTime today = DateTime.Now.Date;
-            Configure(today.AddDays(-1), today.AddDays(1));
+            Configure("2025-09-20", "2025-09-25");
             Enforce();
+            Assert.IsFalse(manager.IsBlocked);
             File.WriteAllText(MarkerPath, "0");
             Enforce();
             Assert.IsTrue(manager.IsBlocked);
@@ -158,7 +165,7 @@ namespace Gear.Tests
         {
             manager.enableDateRestriction = true;
             manager.startDate = "not-a-date";
-            manager.deadlineDate = Format(DateTime.Now.Date);
+            manager.deadlineDate = "2025-09-25";
             Enforce();
             Assert.IsTrue(manager.IsBlocked);
             Assert.AreEqual(DeadlineBlockReason.InvalidConfiguration, manager.BlockReason);
@@ -169,9 +176,9 @@ namespace Gear.Tests
         [Test]
         public void MissingMarker_IsRepairedWithoutBlocking()
         {
-            DateTime today = DateTime.Now.Date;
-            Configure(today.AddDays(-1), today.AddDays(1));
+            Configure("2025-09-20", "2025-09-25");
             Enforce();
+            Assert.IsFalse(manager.IsBlocked);
             Assert.IsTrue(File.Exists(MarkerPath));
             DeleteFile(MarkerPath);
             Enforce();
@@ -182,9 +189,9 @@ namespace Gear.Tests
         [Test]
         public void ExistingMarkerWithoutRecord_IsStorageAnomaly()
         {
-            DateTime today = DateTime.Now.Date;
-            Configure(today.AddDays(-1), today.AddDays(1));
+            Configure("2025-09-20", "2025-09-25");
             Enforce();
+            Assert.IsFalse(manager.IsBlocked);
             PlayerPrefs.DeleteKey("GearLocal_v2_W");
             PlayerPrefs.DeleteKey("GearLocal_v2_T");
             PlayerPrefs.DeleteKey("GearLocal_v2_H");
@@ -194,11 +201,53 @@ namespace Gear.Tests
             Assert.AreEqual(DeadlineBlockReason.StorageAnomaly, manager.BlockReason);
         }
 
-        private void Configure(DateTime start, DateTime end)
+        [Test]
+        public void FixedOffset_CanRejectDateThatZeroOffsetWouldAllow()
+        {
+            Configure("2025-09-20", "2025-09-25");
+            clock.UtcNow = new DateTime(2025, 9, 25, 20, 0, 0, DateTimeKind.Utc);
+            Enforce();
+            Assert.IsFalse(manager.IsBlocked);
+            Assert.AreEqual("2025-09-25", manager.currentDate);
+            manager.utcOffsetMinutes = 480;
+            Enforce();
+            Assert.IsTrue(manager.IsBlocked);
+            Assert.AreEqual(DeadlineBlockReason.OutsideWindow, manager.BlockReason);
+            Assert.AreEqual("2025-09-26", manager.currentDate);
+        }
+
+        [Test]
+        public void RespectsInjectedTimeSource_InsteadOfSystemClock()
+        {
+            Configure("2025-09-20", "2025-09-25");
+            clock.UtcNow = new DateTime(2025, 9, 26, 12, 0, 0, DateTimeKind.Utc);
+            Enforce();
+            Assert.IsTrue(manager.IsBlocked);
+            Assert.AreEqual(DeadlineBlockReason.OutsideWindow, manager.BlockReason);
+            Assert.AreEqual("2025-09-26", manager.currentDate);
+        }
+
+        [Test]
+        public void LegacyRecord_IsMigratedAndRemoved()
+        {
+            PlayerPrefs.SetString("Deadline_LastUtcTicks_v1", "123");
+            PlayerPrefs.SetString("Deadline_LastUtcHash_v1", "old");
+            PlayerPrefs.Save();
+            Configure("2025-09-20", "2025-09-25");
+            Enforce();
+            Assert.IsFalse(manager.IsBlocked);
+            Assert.IsFalse(PlayerPrefs.HasKey("Deadline_LastUtcTicks_v1"));
+            Assert.IsFalse(PlayerPrefs.HasKey("Deadline_LastUtcHash_v1"));
+            Assert.IsTrue(PlayerPrefs.HasKey("GearLocal_v2_W"));
+        }
+
+        private void Configure(string start, string end)
         {
             manager.enableDateRestriction = true;
-            manager.startDate = Format(start);
-            manager.deadlineDate = Format(end);
+            manager.startDate = start;
+            manager.deadlineDate = end;
+            manager.useFixedUtcOffset = true;
+            manager.utcOffsetMinutes = 0;
         }
 
         private void Enforce()
@@ -215,12 +264,7 @@ namespace Gear.Tests
                 .Invoke(manager, new object[] { ticks, windowKey });
         }
 
-        private static string Format(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-        private static string WindowKey(DateTime start, DateTime end) => Format(start) + "|" + Format(end);
-
-        private static DateTime EffectiveLocalDate(DateTime utc) =>
-            DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().Date;
+        private static string WindowKey(string start, string end) => start + "|" + end;
 
         private static void DeleteFile(string path)
         {

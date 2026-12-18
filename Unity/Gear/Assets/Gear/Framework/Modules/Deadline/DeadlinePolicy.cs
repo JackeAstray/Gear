@@ -3,6 +3,19 @@ using System.Globalization;
 
 namespace Gear.Framework.Modules
 {
+    /// <summary>授权检查使用的时间来源。宿主可注入经服务端校验的 UTC 时间。</summary>
+    public interface IDeadlineTimeSource
+    {
+        DateTime GetUtcNow();
+    }
+
+    /// <summary>默认时间来源：本机 UTC。</summary>
+    public sealed class LocalDeadlineTimeSource : IDeadlineTimeSource
+    {
+        public static readonly LocalDeadlineTimeSource Instance = new LocalDeadlineTimeSource();
+        public DateTime GetUtcNow() => DateTime.UtcNow;
+    }
+
     /// <summary>导致授权检查不通过的明确原因。</summary>
     public enum DeadlineBlockReason
     {
@@ -74,11 +87,11 @@ namespace Gear.Framework.Modules
         public bool ClockRollbackDetected { get; }
         public bool Allowed => Reason == DeadlineBlockReason.None;
 
-        public DeadlineEvaluation(DeadlineBlockReason reason, DateTime effectiveUtc, bool clockRollbackDetected)
+        public DeadlineEvaluation(DeadlineBlockReason reason, DateTime effectiveUtc, bool clockRollbackDetected, TimeSpan utcOffset)
         {
             Reason = reason;
             EffectiveUtc = effectiveUtc;
-            EffectiveLocalDate = DateTime.SpecifyKind(effectiveUtc, DateTimeKind.Utc).ToLocalTime().Date;
+            EffectiveLocalDate = DateTime.SpecifyKind(effectiveUtc + utcOffset, DateTimeKind.Unspecified).Date;
             ClockRollbackDetected = clockRollbackDetected;
         }
     }
@@ -90,16 +103,16 @@ namespace Gear.Framework.Modules
     public static class DeadlineEvaluator
     {
         public static DeadlineEvaluation Evaluate(DeadlineWindow window, DateTime nowUtc,
-            bool hasHighWater, DateTime highWaterUtc)
+            bool hasHighWater, DateTime highWaterUtc, TimeSpan utcOffset)
         {
             nowUtc = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
             bool rollback = hasHighWater && nowUtc < highWaterUtc;
             DateTime effectiveUtc = hasHighWater && highWaterUtc > nowUtc ? highWaterUtc : nowUtc;
-            DateTime localDate = DateTime.SpecifyKind(effectiveUtc, DateTimeKind.Utc).ToLocalTime().Date;
+            DateTime localDate = DateTime.SpecifyKind(effectiveUtc + utcOffset, DateTimeKind.Unspecified).Date;
             DeadlineBlockReason reason = window.Contains(localDate)
                 ? DeadlineBlockReason.None
                 : DeadlineBlockReason.OutsideWindow;
-            return new DeadlineEvaluation(reason, effectiveUtc, rollback);
+            return new DeadlineEvaluation(reason, effectiveUtc, rollback, utcOffset);
         }
 
         /// <summary>下一次高水位记录：只向未来推进，不会因时钟回拨而缩小。</summary>
